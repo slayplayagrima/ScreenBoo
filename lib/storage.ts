@@ -1,4 +1,5 @@
 import { storage } from '#imports';
+import { DEFAULT_PROMPTS, type SavedPrompt } from './prompts';
 import { DEFAULT_SITE_ID } from './sites';
 
 /** The site tab that was open last time. Kept on this device only. */
@@ -9,4 +10,24 @@ export const selectedSiteItem = storage.defineItem<string>('local:selectedSite',
 /** Whether the user has closed the sign-in tip. */
 export const signInTipDismissedItem = storage.defineItem<boolean>('local:signInTipDismissed', {
   fallback: false,
+});
+
+/** Your saved prompts, synced across your browsers. */
+export const promptsItem = storage.defineItem<SavedPrompt[]>('sync:prompts', {
+  fallback: DEFAULT_PROMPTS,
+});
+
+/** Press send automatically after typing into the chat. */
+export const autoSendItem = storage.defineItem<boolean>('local:autoSend', {
+  fallback: true,
+});
+
+/** A prompt waiting to be sent, e.g. from the right-click menu while the panel was closed. */
+export interface PendingPrompt {
+  text: string;
+  createdAt: number;
+}
+
+export const pendingPromptItem = storage.defineItem<PendingPrompt | null>('local:pendingPrompt', {
+  fallback: null,
 });
