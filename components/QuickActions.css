@@ -1,0 +1,30 @@
+.quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.quick-actions--busy {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.quick-actions__spacer {
+  flex: 1;
+}
+
+.quick-actions__button {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-soft);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.quick-actions__button:hover {
+  background: var(--bg-hover);
+}
