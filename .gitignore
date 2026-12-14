@@ -1,0 +1,15 @@
+# dependencies
+node_modules
+
+# wxt output
+.output
+.wxt
+web-ext.config.ts
+
+# logs and os files
+*.log
+.DS_Store
+
+# editor
+.idea
+*.local
