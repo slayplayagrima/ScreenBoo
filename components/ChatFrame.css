@@ -1,0 +1,24 @@
+.chat-frame {
+  position: absolute;
+  inset: 0;
+}
+
+.chat-frame--hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.chat-frame__iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: var(--bg);
+}
+
+.chat-frame__overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+}
