@@ -15,10 +15,12 @@ interface Props {
   /** Changing this number reloads the frame. */
   reloadKey: number;
   onReload: () => void;
+  /** Receives the iframe element, so the panel can talk to the chat inside it. */
+  frameRef: (element: HTMLIFrameElement | null) => void;
 }
 
 /** Shows a chat site in an iframe. Stays mounted while hidden so the chat isn't lost. */
-export default function ChatFrame({ site, visible, reloadKey, onReload }: Props) {
+export default function ChatFrame({ site, visible, reloadKey, onReload, frameRef }: Props) {
   const [status, setStatus] = useState<Status>('loading');
 
   useEffect(() => {
@@ -34,6 +36,7 @@ export default function ChatFrame({ site, visible, reloadKey, onReload }: Props)
     <div className={`chat-frame${visible ? '' : ' chat-frame--hidden'}`}>
       <iframe
         key={reloadKey}
+        ref={frameRef}
         className="chat-frame__iframe"
         src={site.url}
         title={site.name}
