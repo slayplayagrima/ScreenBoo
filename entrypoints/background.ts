@@ -1,5 +1,14 @@
+import { installFrameRules } from '@/lib/frameRules';
+
 export default defineBackground(() => {
   console.log('[screenboo] background started', { id: browser.runtime.id });
+
+  const setupFrameRules = () =>
+    installFrameRules().catch((error) =>
+      console.error('[screenboo] could not install frame rules', error),
+    );
+  // Runs on install and update too, so the rules always match the current sites list.
+  setupFrameRules();
 
   if (import.meta.env.FIREFOX) {
     setupFirefoxSidebar();
