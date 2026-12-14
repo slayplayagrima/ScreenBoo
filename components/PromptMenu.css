@@ -1,0 +1,43 @@
+.prompt-menu {
+  position: relative;
+}
+
+.prompt-menu__list {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 10;
+  min-width: 200px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.15);
+}
+
+.prompt-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.prompt-menu__item:hover {
+  background: var(--bg-hover);
+}
+
+.prompt-menu__divider {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--border);
+}
+
+.prompt-menu__toggle {
+  color: var(--text-muted);
+}
