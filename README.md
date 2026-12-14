@@ -2,15 +2,28 @@
 
 A browser extension that keeps ChatGPT, Claude and Gemini in a sidebar next to whatever page you're on.
 
-> Status: early development. The sidebar, site tabs and keyboard shortcut work; embedding the chat sites is next.
+> Status: early development. ChatGPT, Claude and Gemini load inside the sidebar.
 
 ## Features
 
 - Side panel in Chrome (and the sidebar in Firefox)
-- Tabs for ChatGPT, Claude and Gemini
+- ChatGPT, Claude and Gemini load right inside the sidebar, using your normal sign-ins
+- Switch between them without losing your chat
+- Reload and open-in-tab buttons
 - Remembers the last site you used
 - `Alt+Shift+S` to open the panel
 - Light and dark mode, following your system
+
+## How the chat sites load in the sidebar
+
+Chat sites send headers (`X-Frame-Options` and `Content-Security-Policy: frame-ancestors`) that stop other pages from showing them in a frame. ScreenBoo uses the `declarativeNetRequest` API to remove those headers, but only for:
+
+1. frames that the ScreenBoo panel opens, and
+2. pages loaded inside those frames by the chat or sign-in sites themselves.
+
+Other websites can't use this to frame the chat sites. The rules live in `lib/frameRules.ts`.
+
+Because the frame uses your browser's normal cookies, you stay signed in. If a site asks you to sign in or to prove you're human, do it once in a normal tab and press reload in the panel.
 
 ## Tech stack
 
@@ -58,14 +71,14 @@ entrypoints/
   sidepanel/         # the sidebar UI
 components/          # React components
 hooks/               # React hooks
-lib/                 # sites config and storage
+lib/                 # sites config, storage and frame rules
 public/icon/         # extension icons
 ```
 
 ## Roadmap
 
 - [x] Side panel, site tabs, shortcut
-- [ ] Load the chat sites inside the sidebar
+- [x] Load the chat sites inside the sidebar
 - [ ] Send the current page or selection to the chat
 - [ ] Split view and asking several AIs at once
 - [ ] Screenshot of the current tab to chat
