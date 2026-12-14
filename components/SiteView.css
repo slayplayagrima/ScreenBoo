@@ -1,0 +1,46 @@
+.site-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+}
+
+.site-view__badge {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--site-color);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.site-view__title {
+  margin: 4px 0 0;
+  font-size: 18px;
+}
+
+.site-view__text {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.site-view__button {
+  margin-top: 8px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 500;
+}
+
+.site-view__button:hover {
+  filter: brightness(1.08);
+}
