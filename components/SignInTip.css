@@ -1,0 +1,32 @@
+.sign-in-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-soft);
+  font-size: 12px;
+}
+
+.sign-in-tip__text {
+  flex: 1;
+  color: var(--text-muted);
+}
+
+.sign-in-tip__link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.sign-in-tip__close {
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+}
