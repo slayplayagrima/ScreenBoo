@@ -12,11 +12,16 @@ export default defineConfig({
     permissions: [
       'storage',
       'declarativeNetRequest',
+      'scripting',
+      'activeTab',
+      'contextMenus',
       // Firefox uses sidebar_action, which needs no permission.
       ...(browser === 'firefox' ? [] : ['sidePanel']),
     ],
     // Needed so the chat sites can load in the panel with your existing sign-ins.
     host_permissions: hostPatterns(FRAME_DOMAINS),
+    // Asked for the first time you send a page from the panel, not at install.
+    optional_host_permissions: ['<all_urls>'],
     action: {
       default_title: 'Open ScreenBoo',
     },
