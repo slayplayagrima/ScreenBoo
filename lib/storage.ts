@@ -5,3 +5,8 @@ import { DEFAULT_SITE_ID } from './sites';
 export const selectedSiteItem = storage.defineItem<string>('local:selectedSite', {
   fallback: DEFAULT_SITE_ID,
 });
+
+/** Whether the user has closed the sign-in tip. */
+export const signInTipDismissedItem = storage.defineItem<boolean>('local:signInTipDismissed', {
+  fallback: false,
+});
