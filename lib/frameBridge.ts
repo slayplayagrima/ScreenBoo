@@ -1,0 +1,72 @@
+import {
+  PANEL_SOURCE,
+  isFrameMessage,
+  newMessageId,
+  type FrameMessage,
+  type SendFailure,
+} from './messages';
+
+export type SendResult =
+  { ok: true; sent: boolean } | { ok: false; error: SendFailure | 'not-ready' };
+
+/** Posts a message to the frame and waits for the reply with the same id. */
+function request(
+  frame: HTMLIFrameElement,
+  message: Record<string, unknown> & { id: string },
+  targetOrigin: string,
+  timeoutMs: number,
+): Promise<{ data: FrameMessage; origin: string } | null> {
+  return new Promise((resolve) => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== frame.contentWindow) return;
+      if (!isFrameMessage(event.data) || event.data.id !== message.id) return;
+      cleanup();
+      resolve({ data: event.data, origin: event.origin });
+    };
+    const timer = setTimeout(() => {
+      cleanup();
+      resolve(null);
+    }, timeoutMs);
+    const cleanup = () => {
+      clearTimeout(timer);
+      window.removeEventListener('message', onMessage);
+    };
+    window.addEventListener('message', onMessage);
+    frame.contentWindow?.postMessage({ source: PANEL_SOURCE, ...message }, targetOrigin);
+  });
+}
+
+/**
+ * Waits until ScreenBoo's script inside the frame answers, and returns the frame's
+ * current origin. The ping carries no data, so sending it to any origin is safe.
+ */
+async function waitForFrame(frame: HTMLIFrameElement, timeoutMs = 15000): Promise<string | null> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const pong = await request(frame, { type: 'ping', id: newMessageId() }, '*', 500);
+    if (pong) return pong.origin;
+  }
+  return null;
+}
+
+/** Types `text` into the chat in `frame`, and presses send when `autoSend` is on. */
+export async function sendToFrame(
+  frame: HTMLIFrameElement,
+  text: string,
+  autoSend: boolean,
+): Promise<SendResult> {
+  const origin = await waitForFrame(frame);
+  if (!origin) return { ok: false, error: 'not-ready' };
+
+  // The text goes only to the origin that just answered as a ScreenBoo chat frame.
+  const reply = await request(
+    frame,
+    { type: 'send', id: newMessageId(), text, autoSend },
+    origin,
+    20000,
+  );
+  if (!reply || reply.data.type !== 'result') return { ok: false, error: 'not-ready' };
+  return reply.data.ok
+    ? { ok: true, sent: reply.data.sent }
+    : { ok: false, error: reply.data.error };
+}
