@@ -5,7 +5,7 @@ export interface ChatSite {
   name: string;
   /** Page to open when the site is selected. */
   url: string;
-  /** Domains the site uses; later used for frame rules and content scripts. */
+  /** Domains the site uses (for host permissions and frame rules). */
   domains: string[];
   /** Brand colour used for the tab indicator. */
   color: string;
@@ -41,4 +41,18 @@ export const DEFAULT_SITE_ID = CHATGPT.id;
 
 export function getSite(id: string): ChatSite {
   return SITES.find((site) => site.id === id) ?? CHATGPT;
+}
+
+/** Every domain used by the built-in chat sites. */
+export const CHAT_DOMAINS: string[] = SITES.flatMap((site) => site.domains);
+
+/** Sign-in pages the chat sites send you to inside the frame. */
+export const AUTH_DOMAINS: string[] = ['auth.openai.com', 'accounts.google.com'];
+
+/** Chat and sign-in domains together. */
+export const FRAME_DOMAINS: string[] = [...CHAT_DOMAINS, ...AUTH_DOMAINS];
+
+/** Match patterns for a domain and its subdomains, e.g. for host_permissions. */
+export function hostPatterns(domains: string[]): string[] {
+  return domains.flatMap((domain) => [`https://${domain}/*`, `https://*.${domain}/*`]);
 }
