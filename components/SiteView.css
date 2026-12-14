@@ -44,3 +44,19 @@
 .site-view__button:hover {
   filter: brightness(1.08);
 }
+
+.site-view__buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.site-view__buttons .site-view__button {
+  margin-top: 0;
+}
+
+.site-view__button--secondary {
+  background: var(--bg-soft);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
