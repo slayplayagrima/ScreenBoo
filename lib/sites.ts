@@ -9,6 +9,10 @@ export interface ChatSite {
   domains: string[];
   /** Brand colour used for the tab indicator. */
   color: string;
+  /** CSS selectors for the message box, tried in order. */
+  inputSelectors: string[];
+  /** CSS selectors for the send button, tried in order. */
+  sendSelectors: string[];
 }
 
 const CHATGPT: ChatSite = {
@@ -17,6 +21,12 @@ const CHATGPT: ChatSite = {
   url: 'https://chatgpt.com/',
   domains: ['chatgpt.com', 'chat.openai.com'],
   color: '#10a37f',
+  inputSelectors: ['#prompt-textarea', 'div.ProseMirror[contenteditable="true"]', 'textarea'],
+  sendSelectors: [
+    'button[data-testid="send-button"]',
+    '#composer-submit-button',
+    'button[aria-label="Send prompt"]',
+  ],
 };
 
 export const SITES: ChatSite[] = [
@@ -27,6 +37,8 @@ export const SITES: ChatSite[] = [
     url: 'https://claude.ai/new',
     domains: ['claude.ai'],
     color: '#d97757',
+    inputSelectors: ['div.ProseMirror[contenteditable="true"]', '[contenteditable="true"]'],
+    sendSelectors: ['button[aria-label="Send message"]', 'button[aria-label="Send Message"]'],
   },
   {
     id: 'gemini',
@@ -34,10 +46,19 @@ export const SITES: ChatSite[] = [
     url: 'https://gemini.google.com/app',
     domains: ['gemini.google.com'],
     color: '#4285f4',
+    inputSelectors: ['rich-textarea .ql-editor', '.ql-editor[contenteditable="true"]'],
+    sendSelectors: ['button.send-button', 'button[aria-label="Send message"]'],
   },
 ];
 
 export const DEFAULT_SITE_ID = CHATGPT.id;
+
+/** The site a page belongs to, matched by hostname (subdomains included). */
+export function findSiteByHost(hostname: string): ChatSite | undefined {
+  return SITES.find((site) =>
+    site.domains.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)),
+  );
+}
 
 export function getSite(id: string): ChatSite {
   return SITES.find((site) => site.id === id) ?? CHATGPT;
