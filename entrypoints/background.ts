@@ -1,4 +1,6 @@
+import { handleContextMenuClick, rebuildContextMenus } from '@/lib/contextMenus';
 import { installFrameRules } from '@/lib/frameRules';
+import { promptsItem } from '@/lib/storage';
 
 export default defineBackground(() => {
   console.log('[screenboo] background started', { id: browser.runtime.id });
@@ -9,6 +11,11 @@ export default defineBackground(() => {
     );
   // Runs on install and update too, so the rules always match the current sites list.
   setupFrameRules();
+
+  // Right-click menu, kept in step with the saved prompts.
+  promptsItem.getValue().then(rebuildContextMenus);
+  promptsItem.watch(rebuildContextMenus);
+  browser.contextMenus.onClicked.addListener(handleContextMenuClick);
 
   if (import.meta.env.FIREFOX) {
     setupFirefoxSidebar();
