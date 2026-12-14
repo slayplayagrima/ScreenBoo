@@ -1,4 +1,5 @@
 import { defineConfig } from 'wxt';
+import { FRAME_DOMAINS, hostPatterns } from './lib/sites';
 
 const SHORTCUT = 'Alt+Shift+S';
 
@@ -8,8 +9,14 @@ export default defineConfig({
   manifest: ({ browser }) => ({
     name: 'ScreenBoo',
     description: 'Your AI chats in a sidebar: ChatGPT, Claude and Gemini next to any page.',
-    // Firefox uses sidebar_action, which needs no permission.
-    permissions: browser === 'firefox' ? ['storage'] : ['storage', 'sidePanel'],
+    permissions: [
+      'storage',
+      'declarativeNetRequest',
+      // Firefox uses sidebar_action, which needs no permission.
+      ...(browser === 'firefox' ? [] : ['sidePanel']),
+    ],
+    // Needed so the chat sites can load in the panel with your existing sign-ins.
+    host_permissions: hostPatterns(FRAME_DOMAINS),
     action: {
       default_title: 'Open ScreenBoo',
     },
