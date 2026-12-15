@@ -2,7 +2,7 @@
 
 A browser extension that keeps ChatGPT, Claude and Gemini in a sidebar next to whatever page you're on.
 
-> Status: early development. ChatGPT, Claude and Gemini load inside the sidebar, and you can send the page you're on to them.
+> Status: early development. ChatGPT, Claude and Gemini load inside the sidebar, and you can send them the page you're on or a picture of your screen.
 
 ## Features
 
@@ -14,6 +14,9 @@ A browser extension that keeps ChatGPT, Claude and Gemini in a sidebar next to w
 - Saved prompts you can edit, with `{{page}}`, `{{selection}}`, `{{title}}` and `{{url}}`
 - Right-click menu on any page: **ScreenBoo → your prompts**
 - Choose whether messages are sent automatically or just typed in
+- **Share screen**: share a screen, window or tab, with a live preview in the panel
+- **📸 Screenshot / Add now**: put a picture of your screen in the chat box
+- **Screen-aware mode**: every message you send to ChatGPT, Claude or Gemini includes a picture of your screen at that moment
 - Remembers the last site you used
 - `Alt+Shift+S` to open the panel
 - Light and dark mode, following your system
@@ -36,6 +39,19 @@ Because the frame uses your browser's normal cookies, you stay signed in. If a s
 3. A content script inside the chat site (`entrypoints/chat.content.ts`) checks the message came from the ScreenBoo panel, types the text into the message box and presses send.
 
 Each site's message box and send button are listed in `lib/sites.ts`. If a site changes its page and sending stops working, update those selectors. If ScreenBoo can't find the box, it copies the text so you can paste it.
+
+## How screen-aware mode works
+
+ChatGPT and Claude can't watch a live video of your screen in their web chats, but they do read images. ScreenBoo gives them a fresh one whenever you send a message:
+
+1. You share a screen with **Share screen** (or ScreenBoo uses the current tab if you don't).
+2. When you press Enter or click send in the chat, the content script holds the message for a moment.
+3. It asks the panel for the current frame through the extension's own messaging (the chat page itself can't make that request).
+4. It pastes the image into the chat box, waits for the upload, then sends your message.
+
+Each message uploads an image, which counts toward the sites' image limits. Turn the switch off when you don't need it. Sharing stops when you close the panel.
+
+On a Mac, Chrome needs **Screen Recording** permission (System Settings → Privacy & Security) to share your whole screen or other apps.
 
 ## Tech stack
 
@@ -94,6 +110,6 @@ public/icon/         # extension icons
 - [x] Load the chat sites inside the sidebar
 - [x] Send the current page or selection to the chat
 - [ ] Split view and asking several AIs at once
-- [ ] Screenshot of the current tab to chat
+- [x] Screenshots and screen-aware mode for the chat
 - [ ] Bring-your-own-API-key chat mode
 - [ ] Browser agent that can click and type for you
