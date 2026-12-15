@@ -8,9 +8,10 @@ export const FRAME_SOURCE = 'screenboo-frame';
 
 export type PanelMessage =
   | { source: typeof PANEL_SOURCE; type: 'ping'; id: string }
-  | { source: typeof PANEL_SOURCE; type: 'send'; id: string; text: string; autoSend: boolean };
+  | { source: typeof PANEL_SOURCE; type: 'send'; id: string; text: string; autoSend: boolean }
+  | { source: typeof PANEL_SOURCE; type: 'attach'; id: string; image: Blob; name: string };
 
-export type SendFailure = 'no-input' | 'no-send-button';
+export type SendFailure = 'no-input' | 'no-send-button' | 'no-attach';
 
 export type FrameMessage =
   | { source: typeof FRAME_SOURCE; type: 'pong'; id: string }
@@ -31,4 +32,24 @@ export function isFrameMessage(data: unknown): data is FrameMessage {
 
 export function newMessageId(): string {
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
+/**
+ * Sent by the chat frame's content script through the extension's own messaging
+ * (which the chat page itself can't use) to ask the panel for a picture of the screen.
+ */
+export const SCREEN_REQUEST = 'screenboo:screen-request';
+
+export interface ScreenRequest {
+  type: typeof SCREEN_REQUEST;
+}
+
+export interface ScreenResponse {
+  dataUrl: string | null;
+}
+
+export function isScreenRequest(data: unknown): data is ScreenRequest {
+  return (
+    typeof data === 'object' && data !== null && (data as ScreenRequest).type === SCREEN_REQUEST
+  );
 }
