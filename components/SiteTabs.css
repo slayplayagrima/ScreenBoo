@@ -37,3 +37,19 @@
   border-radius: 50%;
   background: var(--site-color);
 }
+
+.site-tabs__check {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--site-color);
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 1;
+  color: #fff;
+}
+
+.site-tabs__tab--active .site-tabs__check {
+  background: var(--site-color);
+}
