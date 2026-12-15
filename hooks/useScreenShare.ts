@@ -1,10 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getActiveTab } from '@/lib/pageContent';
-import { captureTab, grabFrame, startScreenShare, stopScreenShare } from '@/lib/screenCapture';
+import { captureFullPage } from '@/lib/fullPage';
+import {
+  captureTab,
+  grabFrame,
+  startScreenShare,
+  stopScreenShare,
+  toImageFiles,
+  type CaptureResult,
+} from '@/lib/screenCapture';
+import type { CaptureMode } from '@/lib/storage';
 
 /**
- * Holds the shared screen while the panel is open. `capture` returns the latest
- * frame, or a screenshot of the current tab when nothing is being shared.
+ * Holds the shared screen while the panel is open, and takes pictures of the
+ * screen for the chat.
  */
 export function useScreenShare() {
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -31,16 +40,32 @@ export function useScreenShare() {
     }
   }, []);
 
-  const capture = useCallback(async (): Promise<Blob | null> => {
-    try {
-      if (streamRef.current) return await grabFrame(streamRef.current);
-      const tab = await getActiveTab();
-      return tab?.windowId !== undefined ? await captureTab(tab.windowId) : null;
-    } catch (error) {
-      console.error('[screenboo] capture failed', error);
-      return null;
-    }
-  }, []);
+  /**
+   * Pictures of the screen: the shared screen's current frame, or else the current
+   * tab, either what's visible or the whole page (several images).
+   */
+  const capture = useCallback(
+    async (
+      mode: CaptureMode = 'visible',
+      onProgress?: (done: number, total: number) => void,
+    ): Promise<CaptureResult> => {
+      const one = (blob: Blob) => ({ images: toImageFiles([blob]), cutShort: false });
+      try {
+        if (streamRef.current) return one(await grabFrame(streamRef.current));
+        const tab = await getActiveTab();
+        if (tab?.id === undefined || tab.windowId === undefined) {
+          return { images: [], cutShort: false };
+        }
+        if (mode === 'visible') return one(await captureTab(tab.windowId));
+        const page = await captureFullPage(tab.id, tab.windowId, onProgress);
+        return { images: toImageFiles(page.images), cutShort: page.cutShort };
+      } catch (error) {
+        console.error('[screenboo] capture failed', error);
+        return { images: [], cutShort: false };
+      }
+    },
+    [],
+  );
 
   // Closing the panel ends the share.
   useEffect(() => () => stopScreenShare(streamRef.current), []);
