@@ -53,7 +53,10 @@ function listenToPanel(site: ChatSite) {
     if (message.type === 'ping') {
       reply({ source: FRAME_SOURCE, type: 'pong', id: message.id });
     } else if (message.type === 'send') {
-      const result = await fillAndSend(site, message.text, message.autoSend);
+      const image = message.image
+        ? new File([message.image], message.imageName ?? 'image.png', { type: message.image.type })
+        : undefined;
+      const result = await fillAndSend(site, message.text, message.autoSend, image);
       reply({ source: FRAME_SOURCE, type: 'result', id: message.id, ...result });
     } else if (message.type === 'attach') {
       const input = await waitFor(() => findInput(site.inputSelectors), 8000);
@@ -68,11 +71,15 @@ function listenToPanel(site: ChatSite) {
   });
 }
 
-async function fillAndSend(site: ChatSite, text: string, autoSend: boolean) {
+async function fillAndSend(site: ChatSite, text: string, autoSend: boolean, image?: File) {
   const input = await waitFor(() => findInput(site.inputSelectors), 8000);
   if (!input || !setInputText(input, text)) {
     return { ok: false as const, error: 'no-input' as const };
   }
+
+  // Text first, then the picture: many sites only enable send once there's text,
+  // and keep it disabled while the picture uploads.
+  if (image && attachImage(input, image)) await waitForUpload(site.sendSelectors);
   if (!autoSend) return { ok: true as const, sent: false };
 
   const clicked = await clickSend(site.sendSelectors, input);
