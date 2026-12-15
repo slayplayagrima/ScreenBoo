@@ -16,6 +16,8 @@ A browser extension that keeps ChatGPT, Claude and Gemini in a sidebar next to w
 - Choose whether messages are sent automatically or just typed in
 - **Share screen**: share a screen, window or tab, with a live preview in the panel
 - **📸 Screenshot / Add now**: put a picture of your screen in the chat box
+- **Split view**: ChatGPT, Claude and Gemini side by side (stacked when the panel is narrow)
+- **Ask all**: one question sent to every chat in split view; prompts and quick actions go to all of them too
 - **Screen-aware mode**: every message you send to ChatGPT, Claude or Gemini includes a picture of your screen at that moment
 - Remembers the last site you used
 - `Alt+Shift+S` to open the panel
@@ -48,6 +50,8 @@ ChatGPT and Claude can't watch a live video of your screen in their web chats, b
 2. When you press Enter or click send in the chat, the content script holds the message for a moment.
 3. It asks the panel for the current frame through the extension's own messaging (the chat page itself can't make that request).
 4. It pastes the image into the chat box, waits for the upload, then sends your message.
+
+Messages sent from ScreenBoo itself (Ask all, prompts, quick actions) include the screen too: ScreenBoo takes one picture and adds it to each chat.
 
 Each message uploads an image, which counts toward the sites' image limits. Turn the switch off when you don't need it. Sharing stops when you close the panel.
 
@@ -109,7 +113,7 @@ public/icon/         # extension icons
 - [x] Side panel, site tabs, shortcut
 - [x] Load the chat sites inside the sidebar
 - [x] Send the current page or selection to the chat
-- [ ] Split view and asking several AIs at once
+- [x] Split view and asking several AIs at once
 - [x] Screenshots and screen-aware mode for the chat
 - [ ] Bring-your-own-API-key chat mode
 - [ ] Browser agent that can click and type for you
