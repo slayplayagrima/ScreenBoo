@@ -55,8 +55,8 @@ export async function captureTab(windowId: number): Promise<Blob> {
   return canvasToBlob(drawScaled(image, image.naturalWidth, image.naturalHeight));
 }
 
-/** An image with the file name it gets in the chat. */
-export interface ImageFile {
+/** A file for the chat (a screenshot, or the page's text) with the name it gets there. */
+export interface Attachment {
   blob: Blob;
   name: string;
 }
@@ -67,13 +67,22 @@ export function screenshotName(part = 1): string {
   return part > 1 ? `screen-${time}-part${part}.png` : `screen-${time}.png`;
 }
 
-/** Pictures for the chat. `cutShort` is true when a long page didn't fit. */
+/**
+ * Files for the chat: screenshots, plus the page's text for full pages.
+ * `cutShort` is true when a long page had more screens than were captured.
+ */
 export interface CaptureResult {
-  images: ImageFile[];
+  images: Attachment[];
   cutShort: boolean;
 }
 
-export function toImageFiles(blobs: Blob[]): ImageFile[] {
+/** The page's text as a .txt file for the chat. */
+export function textAttachment(text: string): Attachment {
+  const time = new Date().toTimeString().slice(0, 8).replaceAll(':', '-');
+  return { blob: new Blob([text], { type: 'text/plain' }), name: `page-text-${time}.txt` };
+}
+
+export function toAttachments(blobs: Blob[]): Attachment[] {
   return blobs.map((blob, i) => ({ blob, name: screenshotName(i + 1) }));
 }
 
