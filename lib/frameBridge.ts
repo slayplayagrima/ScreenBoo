@@ -65,9 +65,22 @@ async function deliver(
     : { ok: false, error: reply.data.error };
 }
 
-/** Types `text` into the chat in `frame`, and presses send when `autoSend` is on. */
-export function sendToFrame(frame: HTMLIFrameElement, text: string, autoSend: boolean) {
-  return deliver(frame, { type: 'send', text, autoSend });
+/**
+ * Types `text` into the chat in `frame`, and presses send when `autoSend` is on.
+ * With an `image`, it's added to the message first.
+ */
+export function sendToFrame(
+  frame: HTMLIFrameElement,
+  text: string,
+  autoSend: boolean,
+  image?: { blob: Blob; name: string },
+) {
+  return deliver(frame, {
+    type: 'send',
+    text,
+    autoSend,
+    ...(image && { image: image.blob, imageName: image.name }),
+  });
 }
 
 /** Adds an image to the chat box in `frame`, without sending. */

@@ -8,7 +8,16 @@ export const FRAME_SOURCE = 'screenboo-frame';
 
 export type PanelMessage =
   | { source: typeof PANEL_SOURCE; type: 'ping'; id: string }
-  | { source: typeof PANEL_SOURCE; type: 'send'; id: string; text: string; autoSend: boolean }
+  | {
+      source: typeof PANEL_SOURCE;
+      type: 'send';
+      id: string;
+      text: string;
+      autoSend: boolean;
+      /** Optional picture added before the text, e.g. your screen in screen-aware mode. */
+      image?: Blob;
+      imageName?: string;
+    }
   | { source: typeof PANEL_SOURCE; type: 'attach'; id: string; image: Blob; name: string };
 
 export type SendFailure = 'no-input' | 'no-send-button' | 'no-attach';
