@@ -16,7 +16,7 @@ A browser extension that keeps ChatGPT, Claude and Gemini in a sidebar next to w
 - Choose whether messages are sent automatically or just typed in
 - **Share screen**: share a screen, window or tab, with a live preview in the panel
 - **📸 Visible / Add now**: put a picture of what you see in the chat box
-- **📜 Full page**: scroll through the whole page and add all of it, one screen-sized image per part (up to 8)
+- **📜 Full page**: scroll through the whole page and add all of it: one screen-sized image per part (up to 8), plus a `page-text.txt` file with all of the page's text
 - **Split view**: ChatGPT, Claude and Gemini side by side (stacked when the panel is narrow)
 - **Ask all**: one question sent to every chat in split view; prompts and quick actions go to all of them too
 - **Screen-aware mode**: every message you send to ChatGPT, Claude or Gemini includes a picture of your screen at that moment, either the visible part or the whole page
@@ -55,6 +55,8 @@ ChatGPT and Claude can't watch a live video of your screen in their web chats, b
 ### Full-page capture
 
 Chrome can only screenshot what's visible, so for a whole page ScreenBoo scrolls through it (`lib/fullPage.ts`): it captures one screen at a time, hides sticky headers after the first shot so they don't repeat, trims the overlap from the last shot, and scrolls back to where you were. It sends separate screen-sized images rather than one tall image, because chat sites shrink tall images until the text is unreadable. Chrome allows about two captures a second, so a long page takes a few seconds.
+
+Screenshots miss some things: boxes that scroll on their own, embedded frames, collapsed sections, and anything past the 8th screen. So a full page also comes with a text file (`readAllText` in `lib/pageContent.ts`) holding all of the page's readable text, including those parts and the text of frames on the page. Hidden text (collapsed sections, closed tabs) is listed in its own section; code and styles are left out.
 
 Messages sent from ScreenBoo itself (Ask all, prompts, quick actions) include the screen too: ScreenBoo takes one picture and adds it to each chat.
 
