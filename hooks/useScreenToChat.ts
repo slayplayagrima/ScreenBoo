@@ -60,9 +60,13 @@ export function useScreenToChat({
     const frame = getFrame(site.id);
     const result = frame ? await attachToFrame(frame, images) : ({ ok: false } as const);
     if (result.ok) {
-      const what = images.length > 1 ? `${images.length} screenshots of the page` : 'Screenshot';
-      const cut = cutShort ? ' (long page: the first part only)' : '';
-      showToast(`${what} added to ${site.name}${cut}. Type your question and send.`);
+      const shots = images.filter((file) => file.blob.type.startsWith('image/')).length;
+      const hasText = shots < images.length;
+      const what =
+        shots > 1 ? `${shots} screenshots of the page` : shots === 1 ? 'Screenshot' : 'Page';
+      const text = hasText ? ' and the page text' : '';
+      const cut = cutShort ? ' (long page: screenshots of the first part, text of all of it)' : '';
+      showToast(`${what}${text} added to ${site.name}${cut}. Type your question and send.`);
       return;
     }
     const copied = images.length === 1 && (await copyImage(images[0]!.blob));
