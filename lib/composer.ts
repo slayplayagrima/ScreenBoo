@@ -122,10 +122,10 @@ export async function clickSend(selectors: string[], input: HTMLElement): Promis
 }
 
 /**
- * Adds images to the chat box by pasting them, the same as pressing ⌘V with
- * images copied. Falls back to the page's file picker input.
+ * Adds files (screenshots, a text file) to the chat box by pasting them, the same
+ * as pressing ⌘V with files copied. Falls back to the page's file picker input.
  */
-export function attachImages(input: HTMLElement, files: File[]): boolean {
+export function attachFiles(input: HTMLElement, files: File[]): boolean {
   if (files.length === 0) return false;
   input.focus();
   const data = new DataTransfer();

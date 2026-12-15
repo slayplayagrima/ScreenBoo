@@ -5,7 +5,7 @@ import {
   type FrameMessage,
   type SendFailure,
 } from './messages';
-import type { ImageFile } from './screenCapture';
+import type { Attachment } from './screenCapture';
 
 export type SendResult =
   { ok: true; sent: boolean } | { ok: false; error: SendFailure | 'not-ready' };
@@ -74,7 +74,7 @@ export function sendToFrame(
   frame: HTMLIFrameElement,
   text: string,
   autoSend: boolean,
-  images: ImageFile[] = [],
+  images: Attachment[] = [],
 ) {
   return deliver(frame, {
     type: 'send',
@@ -86,7 +86,7 @@ export function sendToFrame(
 }
 
 /** Adds images to the chat box in `frame`, without sending. */
-export function attachToFrame(frame: HTMLIFrameElement, images: ImageFile[]) {
+export function attachToFrame(frame: HTMLIFrameElement, images: Attachment[]) {
   return deliver(frame, {
     type: 'attach',
     images: images.map((image) => image.blob),
