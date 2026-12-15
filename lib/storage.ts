@@ -46,3 +46,10 @@ export const layoutItem = storage.defineItem<Layout>('local:layout', { fallback:
 export const splitSitesItem = storage.defineItem<string[]>('local:splitSites', {
   fallback: ['chatgpt', 'claude'],
 });
+
+export type CaptureMode = 'visible' | 'fullPage';
+
+/** What screen-aware mode captures from a tab: what you see, or the whole page. */
+export const captureModeItem = storage.defineItem<CaptureMode>('local:captureMode', {
+  fallback: 'visible',
+});
