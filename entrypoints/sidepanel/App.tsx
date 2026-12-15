@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import AskAllBar from '@/components/AskAllBar';
 import ChatFrame from '@/components/ChatFrame';
 import Header from '@/components/Header';
 import PromptEditor from '@/components/PromptEditor';
@@ -11,6 +12,7 @@ import { DEFAULT_PROMPTS } from '@/lib/prompts';
 import { SITES, getSite } from '@/lib/sites';
 import { autoSendItem, promptsItem, screenAwareItem } from '@/lib/storage';
 import { useFrameRules } from '@/hooks/useFrameRules';
+import { useLayout } from '@/hooks/useLayout';
 import { useOpenedSites } from '@/hooks/useOpenedSites';
 import { usePendingPrompt } from '@/hooks/usePendingPrompt';
 import { useScreenRequests } from '@/hooks/useScreenRequests';
@@ -24,7 +26,8 @@ import './App.css';
 
 export default function App() {
   const [selectedId, setSelectedId] = useSelectedSite();
-  const opened = useOpenedSites(selectedId);
+  const { layout, setLayout, toggleLayout, splitSites, toggleSplitSite } = useLayout();
+  const split = layout === 'split';
   const rulesReady = useFrameRules();
   const [reloadKeys, setReloadKeys] = useState<Record<string, number>>({});
   const [prompts, setPrompts] = useStorageValue(promptsItem, DEFAULT_PROMPTS);
@@ -34,10 +37,20 @@ export default function App() {
   const { toast, show: showToast } = useToast();
   const frames = useRef<Record<string, HTMLIFrameElement | null>>({});
   const site = getSite(selectedId);
+  // The chats on screen, and where messages from the panel go.
+  const visibleSites = split ? splitSites : [site];
+  const opened = useOpenedSites(visibleSites.map((s) => s.id));
   const getFrame = (id: string) => frames.current[id] ?? null;
   const screen = useScreenShare();
 
-  const { busy, sendText, runPrompt } = useSendToChat({ site, autoSend, getFrame, showToast });
+  const { busy, sendText, runPrompt, ask } = useSendToChat({
+    targets: visibleSites,
+    autoSend,
+    screenAware,
+    capture: screen.capture,
+    getFrame,
+    showToast,
+  });
   usePendingPrompt(sendText, rulesReady);
 
   const { snap, changeScreenAware } = useScreenToChat({
@@ -53,6 +66,16 @@ export default function App() {
     capture: screen.capture,
     onCaptured: () => showToast(`📸 Your screen was added to the message.`),
   });
+
+  const selectSplitSite = (id: string) => {
+    if (!toggleSplitSite(id)) showToast('Split view needs at least two chats.');
+  };
+
+  /** From a split pane: show that chat on its own. */
+  const focusSite = (id: string) => {
+    setSelectedId(id);
+    setLayout('single');
+  };
 
   const share = async () => {
     const result = await screen.start();
@@ -74,8 +97,18 @@ export default function App() {
 
   return (
     <div className="app">
-      <Header site={site} onReload={() => reload(site.id)} />
-      <SiteTabs sites={SITES} selectedId={selectedId} onSelect={setSelectedId} />
+      <Header
+        site={site}
+        layout={layout}
+        onReload={() => reload(site.id)}
+        onToggleLayout={toggleLayout}
+      />
+      <SiteTabs
+        sites={SITES}
+        activeIds={visibleSites.map((s) => s.id)}
+        multi={split}
+        onSelect={split ? selectSplitSite : setSelectedId}
+      />
       <QuickActions
         prompts={prompts}
         autoSend={autoSend}
@@ -93,18 +126,19 @@ export default function App() {
         onScreenAwareChange={changeScreenAware}
       />
       <SignInTip site={site} />
-      <main className="app__content">
+      <main className={`app__content${split ? ' app__content--split' : ''}`}>
         {rulesReady &&
           SITES.filter((s) => opened.has(s.id)).map((s) => (
             <ChatFrame
               key={s.id}
               site={s}
-              visible={s.id === selectedId}
+              visible={visibleSites.includes(s)}
               reloadKey={reloadKeys[s.id] ?? 0}
               onReload={() => reload(s.id)}
               frameRef={(element) => {
                 frames.current[s.id] = element;
               }}
+              onFocus={split ? () => focusSite(s.id) : undefined}
             />
           ))}
         {editingPrompts && (
@@ -116,6 +150,7 @@ export default function App() {
         )}
         <Toast toast={toast} />
       </main>
+      {split && <AskAllBar sites={splitSites} busy={busy} screenAware={screenAware} onAsk={ask} />}
     </div>
   );
 }
