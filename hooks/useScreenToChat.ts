@@ -1,13 +1,17 @@
 import { attachToFrame } from '@/lib/frameBridge';
 import { requestPageAccess } from '@/lib/pageContent';
-import { screenshotName } from '@/lib/screenCapture';
+import type { CaptureResult } from '@/lib/screenCapture';
 import type { ChatSite } from '@/lib/sites';
+import type { CaptureMode } from '@/lib/storage';
 import type { ToastKind } from './useToast';
 
 interface Options {
   site: ChatSite;
   sharing: boolean;
-  capture: () => Promise<Blob | null>;
+  capture: (
+    mode: CaptureMode,
+    onProgress?: (done: number, total: number) => void,
+  ) => Promise<CaptureResult>;
   getFrame: (siteId: string) => HTMLIFrameElement | null;
   setScreenAware: (value: boolean) => void;
   showToast: (message: string, kind?: ToastKind) => void;
@@ -22,7 +26,7 @@ async function copyImage(blob: Blob): Promise<boolean> {
   }
 }
 
-/** Screenshot button and the screen-aware switch. */
+/** Screenshot buttons and the screen-aware switch. */
 export function useScreenToChat({
   site,
   sharing,
@@ -32,10 +36,11 @@ export function useScreenToChat({
   showToast,
 }: Options) {
   /** Without a shared screen we screenshot the tab, which needs page access. */
-  const ensureAccess = () => (sharing ? Promise.resolve(true) : requestPageAccess());
+  const ensureAccess = (mode: CaptureMode) =>
+    sharing && mode === 'visible' ? Promise.resolve(true) : requestPageAccess();
 
-  const snap = async () => {
-    const access = ensureAccess(); // still inside the click
+  const snap = async (mode: CaptureMode) => {
+    const access = ensureAccess(mode); // still inside the click
     if (!(await access)) {
       showToast(
         'Share your screen, or allow ScreenBoo to read pages, to take screenshots.',
@@ -43,20 +48,24 @@ export function useScreenToChat({
       );
       return;
     }
-    const image = await capture();
-    if (!image) {
+    if (mode === 'fullPage') showToast('Capturing the whole page…');
+    const { images, cutShort } = await capture(mode, (done, total) =>
+      showToast(`Capturing the whole page… ${done}/${total}`),
+    );
+    if (images.length === 0) {
       showToast("Couldn't take a screenshot of this page.", 'error');
       return;
     }
+
     const frame = getFrame(site.id);
-    const result = frame
-      ? await attachToFrame(frame, image, screenshotName())
-      : ({ ok: false } as const);
+    const result = frame ? await attachToFrame(frame, images) : ({ ok: false } as const);
     if (result.ok) {
-      showToast(`Screenshot added to ${site.name}. Type your question and send.`);
+      const what = images.length > 1 ? `${images.length} screenshots of the page` : 'Screenshot';
+      const cut = cutShort ? ' (long page: the first part only)' : '';
+      showToast(`${what} added to ${site.name}${cut}. Type your question and send.`);
       return;
     }
-    const copied = await copyImage(image);
+    const copied = images.length === 1 && (await copyImage(images[0]!.blob));
     showToast(
       `Couldn't add it to ${site.name}.${copied ? ' Copied the image, paste it with ⌘V / Ctrl+V.' : ''}`,
       'error',
@@ -68,7 +77,7 @@ export function useScreenToChat({
       setScreenAware(false);
       return;
     }
-    if (!(await ensureAccess())) {
+    if (!(await ensureAccess('visible'))) {
       showToast('Screen-aware mode needs a shared screen or permission to read pages.', 'error');
       return;
     }
