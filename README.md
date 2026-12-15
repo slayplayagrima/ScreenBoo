@@ -15,10 +15,11 @@ A browser extension that keeps ChatGPT, Claude and Gemini in a sidebar next to w
 - Right-click menu on any page: **ScreenBoo → your prompts**
 - Choose whether messages are sent automatically or just typed in
 - **Share screen**: share a screen, window or tab, with a live preview in the panel
-- **📸 Screenshot / Add now**: put a picture of your screen in the chat box
+- **📸 Visible / Add now**: put a picture of what you see in the chat box
+- **📜 Full page**: scroll through the whole page and add all of it, one screen-sized image per part (up to 8)
 - **Split view**: ChatGPT, Claude and Gemini side by side (stacked when the panel is narrow)
 - **Ask all**: one question sent to every chat in split view; prompts and quick actions go to all of them too
-- **Screen-aware mode**: every message you send to ChatGPT, Claude or Gemini includes a picture of your screen at that moment
+- **Screen-aware mode**: every message you send to ChatGPT, Claude or Gemini includes a picture of your screen at that moment, either the visible part or the whole page
 - Remembers the last site you used
 - `Alt+Shift+S` to open the panel
 - Light and dark mode, following your system
@@ -50,6 +51,10 @@ ChatGPT and Claude can't watch a live video of your screen in their web chats, b
 2. When you press Enter or click send in the chat, the content script holds the message for a moment.
 3. It asks the panel for the current frame through the extension's own messaging (the chat page itself can't make that request).
 4. It pastes the image into the chat box, waits for the upload, then sends your message.
+
+### Full-page capture
+
+Chrome can only screenshot what's visible, so for a whole page ScreenBoo scrolls through it (`lib/fullPage.ts`): it captures one screen at a time, hides sticky headers after the first shot so they don't repeat, trims the overlap from the last shot, and scrolls back to where you were. It sends separate screen-sized images rather than one tall image, because chat sites shrink tall images until the text is unreadable. Chrome allows about two captures a second, so a long page takes a few seconds.
 
 Messages sent from ScreenBoo itself (Ask all, prompts, quick actions) include the screen too: ScreenBoo takes one picture and adds it to each chat.
 
