@@ -8,7 +8,7 @@ import {
   renderPrompt,
   type SavedPrompt,
 } from '@/lib/prompts';
-import { screenshotName } from '@/lib/screenCapture';
+import type { CaptureResult } from '@/lib/screenCapture';
 import type { ChatSite } from '@/lib/sites';
 import type { ToastKind } from './useToast';
 
@@ -18,7 +18,7 @@ interface Options {
   autoSend: boolean;
   /** When on, a picture of the screen is added to every message. */
   screenAware: boolean;
-  capture: () => Promise<Blob | null>;
+  capture: () => Promise<CaptureResult>;
   getFrame: (siteId: string) => HTMLIFrameElement | null;
   showToast: (message: string, kind?: ToastKind) => void;
 }
@@ -53,15 +53,14 @@ export function useSendToChat({
   const [busy, setBusy] = useState(false);
 
   const sendText = async (text: string) => {
-    // One picture of the screen, shared by every chat this message goes to.
-    const blob = screenAware ? await capture() : null;
-    const image = blob ? { blob, name: screenshotName() } : undefined;
+    // One set of pictures of the screen, shared by every chat this message goes to.
+    const images = screenAware ? (await capture()).images : [];
 
     const results = await Promise.all(
       targets.map(async (site) => {
         const frame = getFrame(site.id);
         const result: SendResult = frame
-          ? await sendToFrame(frame, text, autoSend, image)
+          ? await sendToFrame(frame, text, autoSend, images)
           : { ok: false, error: 'not-ready' };
         return { site, result };
       }),

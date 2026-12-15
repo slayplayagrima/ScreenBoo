@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { isScreenRequest, type ScreenResponse } from '@/lib/messages';
-import { blobToDataUrl } from '@/lib/screenCapture';
+import { blobToDataUrl, type CaptureResult } from '@/lib/screenCapture';
 
 interface Options {
   enabled: boolean;
-  capture: () => Promise<Blob | null>;
+  capture: () => Promise<CaptureResult>;
   onCaptured: () => void;
 }
 
@@ -27,10 +27,11 @@ export function useScreenRequests({ enabled, capture, onCaptured }: Options) {
       }
       latest.current
         .capture()
-        .then((blob) => (blob ? blobToDataUrl(blob) : null))
-        .then((dataUrl) => {
-          if (dataUrl) latest.current.onCaptured();
-          sendResponse({ dataUrl });
+        .then(({ images }) => Promise.all(images.map((image) => blobToDataUrl(image.blob))))
+        .catch(() => [])
+        .then((dataUrls) => {
+          if (dataUrls.length) latest.current.onCaptured();
+          sendResponse({ dataUrls });
         });
       return true; // we answer asynchronously
     };
