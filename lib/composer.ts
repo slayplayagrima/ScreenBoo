@@ -49,6 +49,11 @@ function isTextField(el: HTMLElement): el is HTMLTextAreaElement | HTMLInputElem
   return el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement;
 }
 
+/** The text currently in the box, for both plain text fields and rich editors. */
+export function getInputText(el: HTMLElement): string {
+  return isTextField(el) ? el.value : el.innerText;
+}
+
 function normalize(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
@@ -114,4 +119,38 @@ export async function clickSend(selectors: string[], input: HTMLElement): Promis
   input.dispatchEvent(new KeyboardEvent('keydown', enter));
   input.dispatchEvent(new KeyboardEvent('keyup', enter));
   return false;
+}
+
+/**
+ * Adds an image to the chat box by pasting it, the same as pressing ⌘V with an
+ * image copied. Falls back to the page's file picker input.
+ */
+export function attachImage(input: HTMLElement, file: File): boolean {
+  input.focus();
+  const data = new DataTransfer();
+  data.items.add(file);
+
+  const paste = new ClipboardEvent('paste', {
+    clipboardData: data,
+    bubbles: true,
+    cancelable: true,
+  });
+  input.dispatchEvent(paste);
+  // The editor calls preventDefault when it takes care of the pasted file.
+  if (paste.defaultPrevented) return true;
+
+  const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]');
+  if (!fileInput) return false;
+  fileInput.files = data.files;
+  fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+  return true;
+}
+
+/** Waits for an upload to finish: sites keep send disabled until the image is ready. */
+export async function waitForUpload(sendSelectors: string[], minMs = 800, timeoutMs = 20000) {
+  await new Promise((resolve) => setTimeout(resolve, minMs));
+  await waitFor(() => {
+    const button = queryFirstVisible(sendSelectors);
+    return button && isEnabled(button);
+  }, timeoutMs);
 }
