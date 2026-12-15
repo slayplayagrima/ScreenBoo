@@ -49,24 +49,28 @@ async function waitForFrame(frame: HTMLIFrameElement, timeoutMs = 15000): Promis
   return null;
 }
 
-/** Types `text` into the chat in `frame`, and presses send when `autoSend` is on. */
-export async function sendToFrame(
+/** Sends a request once the frame is ready, and turns the reply into a SendResult. */
+async function deliver(
   frame: HTMLIFrameElement,
-  text: string,
-  autoSend: boolean,
+  message: Record<string, unknown>,
 ): Promise<SendResult> {
   const origin = await waitForFrame(frame);
   if (!origin) return { ok: false, error: 'not-ready' };
 
-  // The text goes only to the origin that just answered as a ScreenBoo chat frame.
-  const reply = await request(
-    frame,
-    { type: 'send', id: newMessageId(), text, autoSend },
-    origin,
-    20000,
-  );
+  // The content goes only to the origin that just answered as a ScreenBoo chat frame.
+  const reply = await request(frame, { ...message, id: newMessageId() }, origin, 20000);
   if (!reply || reply.data.type !== 'result') return { ok: false, error: 'not-ready' };
   return reply.data.ok
     ? { ok: true, sent: reply.data.sent }
     : { ok: false, error: reply.data.error };
+}
+
+/** Types `text` into the chat in `frame`, and presses send when `autoSend` is on. */
+export function sendToFrame(frame: HTMLIFrameElement, text: string, autoSend: boolean) {
+  return deliver(frame, { type: 'send', text, autoSend });
+}
+
+/** Adds an image to the chat box in `frame`, without sending. */
+export function attachToFrame(frame: HTMLIFrameElement, image: Blob, name: string) {
+  return deliver(frame, { type: 'attach', image, name });
 }
