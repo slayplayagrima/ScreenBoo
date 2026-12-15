@@ -14,11 +14,11 @@ export type PanelMessage =
       id: string;
       text: string;
       autoSend: boolean;
-      /** Optional picture added before the text, e.g. your screen in screen-aware mode. */
-      image?: Blob;
-      imageName?: string;
+      /** Optional pictures added to the message, e.g. your screen in screen-aware mode. */
+      images?: Blob[];
+      imageNames?: string[];
     }
-  | { source: typeof PANEL_SOURCE; type: 'attach'; id: string; image: Blob; name: string };
+  | { source: typeof PANEL_SOURCE; type: 'attach'; id: string; images: Blob[]; names: string[] };
 
 export type SendFailure = 'no-input' | 'no-send-button' | 'no-attach';
 
@@ -54,7 +54,8 @@ export interface ScreenRequest {
 }
 
 export interface ScreenResponse {
-  dataUrl: string | null;
+  /** One image, or several for a full page. Empty if nothing could be captured. */
+  dataUrls: string[];
 }
 
 export function isScreenRequest(data: unknown): data is ScreenRequest {

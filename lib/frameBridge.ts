@@ -5,6 +5,7 @@ import {
   type FrameMessage,
   type SendFailure,
 } from './messages';
+import type { ImageFile } from './screenCapture';
 
 export type SendResult =
   { ok: true; sent: boolean } | { ok: false; error: SendFailure | 'not-ready' };
@@ -67,23 +68,28 @@ async function deliver(
 
 /**
  * Types `text` into the chat in `frame`, and presses send when `autoSend` is on.
- * With an `image`, it's added to the message first.
+ * Any `images` are added to the same message.
  */
 export function sendToFrame(
   frame: HTMLIFrameElement,
   text: string,
   autoSend: boolean,
-  image?: { blob: Blob; name: string },
+  images: ImageFile[] = [],
 ) {
   return deliver(frame, {
     type: 'send',
     text,
     autoSend,
-    ...(image && { image: image.blob, imageName: image.name }),
+    images: images.map((image) => image.blob),
+    imageNames: images.map((image) => image.name),
   });
 }
 
-/** Adds an image to the chat box in `frame`, without sending. */
-export function attachToFrame(frame: HTMLIFrameElement, image: Blob, name: string) {
-  return deliver(frame, { type: 'attach', image, name });
+/** Adds images to the chat box in `frame`, without sending. */
+export function attachToFrame(frame: HTMLIFrameElement, images: ImageFile[]) {
+  return deliver(frame, {
+    type: 'attach',
+    images: images.map((image) => image.blob),
+    names: images.map((image) => image.name),
+  });
 }
