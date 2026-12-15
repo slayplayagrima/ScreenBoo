@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getActiveTab } from '@/lib/pageContent';
+import { getActiveTab, readAllText } from '@/lib/pageContent';
 import { captureFullPage } from '@/lib/fullPage';
 import {
   captureTab,
   grabFrame,
   startScreenShare,
   stopScreenShare,
-  toImageFiles,
+  textAttachment,
+  toAttachments,
   type CaptureResult,
 } from '@/lib/screenCapture';
 import type { CaptureMode } from '@/lib/storage';
@@ -42,14 +43,14 @@ export function useScreenShare() {
 
   /**
    * Pictures of the screen: the shared screen's current frame, or else the current
-   * tab, either what's visible or the whole page (several images).
+   * tab, either what's visible or the whole page (several images plus its text).
    */
   const capture = useCallback(
     async (
       mode: CaptureMode = 'visible',
       onProgress?: (done: number, total: number) => void,
     ): Promise<CaptureResult> => {
-      const one = (blob: Blob) => ({ images: toImageFiles([blob]), cutShort: false });
+      const one = (blob: Blob) => ({ images: toAttachments([blob]), cutShort: false });
       try {
         if (streamRef.current) return one(await grabFrame(streamRef.current));
         const tab = await getActiveTab();
@@ -58,7 +59,11 @@ export function useScreenShare() {
         }
         if (mode === 'visible') return one(await captureTab(tab.windowId));
         const page = await captureFullPage(tab.id, tab.windowId, onProgress);
-        return { images: toImageFiles(page.images), cutShort: page.cutShort };
+        // The text covers what screenshots can't: inner scroll boxes, frames, long pages.
+        const text = await readAllText(tab.id).catch(() => '');
+        const files = toAttachments(page.images);
+        if (text) files.push(textAttachment(text));
+        return { images: files, cutShort: page.cutShort };
       } catch (error) {
         console.error('[screenboo] capture failed', error);
         return { images: [], cutShort: false };
