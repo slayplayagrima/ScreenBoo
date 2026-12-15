@@ -1,0 +1,54 @@
+.screen-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  font-size: 12px;
+}
+
+.screen-bar--live {
+  background: color-mix(in srgb, #d93025 8%, var(--bg));
+}
+
+.screen-bar__preview {
+  width: 48px;
+  height: 30px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: #000;
+}
+
+.screen-bar__live {
+  color: #d93025;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.screen-bar__button {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-soft);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.screen-bar__button:hover {
+  background: var(--bg-hover);
+}
+
+.screen-bar__aware {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.screen-bar__aware input {
+  accent-color: var(--accent);
+}
