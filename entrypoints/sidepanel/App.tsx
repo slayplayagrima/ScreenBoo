@@ -10,7 +10,7 @@ import SiteTabs from '@/components/SiteTabs';
 import Toast from '@/components/Toast';
 import { DEFAULT_PROMPTS } from '@/lib/prompts';
 import { SITES, getSite } from '@/lib/sites';
-import { autoSendItem, promptsItem, screenAwareItem } from '@/lib/storage';
+import { autoSendItem, captureModeItem, promptsItem, screenAwareItem } from '@/lib/storage';
 import { useFrameRules } from '@/hooks/useFrameRules';
 import { useLayout } from '@/hooks/useLayout';
 import { useOpenedSites } from '@/hooks/useOpenedSites';
@@ -33,6 +33,7 @@ export default function App() {
   const [prompts, setPrompts] = useStorageValue(promptsItem, DEFAULT_PROMPTS);
   const [autoSend, setAutoSend] = useStorageValue(autoSendItem, true);
   const [screenAware, setScreenAware] = useStorageValue(screenAwareItem, false);
+  const [captureMode, setCaptureMode] = useStorageValue(captureModeItem, 'visible');
   const [editingPrompts, setEditingPrompts] = useState(false);
   const { toast, show: showToast } = useToast();
   const frames = useRef<Record<string, HTMLIFrameElement | null>>({});
@@ -42,12 +43,17 @@ export default function App() {
   const opened = useOpenedSites(visibleSites.map((s) => s.id));
   const getFrame = (id: string) => frames.current[id] ?? null;
   const screen = useScreenShare();
+  /** What screen-aware mode sends, with progress shown for full pages. */
+  const captureForMessage = () =>
+    screen.capture(captureMode, (done, total) =>
+      showToast(`📸 Capturing the whole page… ${done}/${total}`),
+    );
 
   const { busy, sendText, runPrompt, ask } = useSendToChat({
     targets: visibleSites,
     autoSend,
     screenAware,
-    capture: screen.capture,
+    capture: captureForMessage,
     getFrame,
     showToast,
   });
@@ -63,7 +69,7 @@ export default function App() {
   });
   useScreenRequests({
     enabled: screenAware,
-    capture: screen.capture,
+    capture: captureForMessage,
     onCaptured: () => showToast(`📸 Your screen was added to the message.`),
   });
 
@@ -120,10 +126,12 @@ export default function App() {
       <ScreenBar
         stream={screen.stream}
         screenAware={screenAware}
+        captureMode={captureMode}
         onShare={share}
         onStop={screen.stop}
         onSnap={snap}
         onScreenAwareChange={changeScreenAware}
+        onCaptureModeChange={setCaptureMode}
       />
       <SignInTip site={site} />
       <main className={`app__content${split ? ' app__content--split' : ''}`}>
