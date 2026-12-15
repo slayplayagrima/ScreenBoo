@@ -55,9 +55,26 @@ export async function captureTab(windowId: number): Promise<Blob> {
   return canvasToBlob(drawScaled(image, image.naturalWidth, image.naturalHeight));
 }
 
-export function screenshotName(): string {
+/** An image with the file name it gets in the chat. */
+export interface ImageFile {
+  blob: Blob;
+  name: string;
+}
+
+/** screen-14-05-09.png, or screen-14-05-09-part2.png for later parts of a full page. */
+export function screenshotName(part = 1): string {
   const time = new Date().toTimeString().slice(0, 8).replaceAll(':', '-');
-  return `screen-${time}.png`;
+  return part > 1 ? `screen-${time}-part${part}.png` : `screen-${time}.png`;
+}
+
+/** Pictures for the chat. `cutShort` is true when a long page didn't fit. */
+export interface CaptureResult {
+  images: ImageFile[];
+  cutShort: boolean;
+}
+
+export function toImageFiles(blobs: Blob[]): ImageFile[] {
+  return blobs.map((blob, i) => ({ blob, name: screenshotName(i + 1) }));
 }
 
 export function blobToDataUrl(blob: Blob): Promise<string> {
