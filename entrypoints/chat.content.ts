@@ -1,5 +1,5 @@
 import {
-  attachImage,
+  attachImages,
   clickSend,
   findInput,
   getInputText,
@@ -53,15 +53,12 @@ function listenToPanel(site: ChatSite) {
     if (message.type === 'ping') {
       reply({ source: FRAME_SOURCE, type: 'pong', id: message.id });
     } else if (message.type === 'send') {
-      const image = message.image
-        ? new File([message.image], message.imageName ?? 'image.png', { type: message.image.type })
-        : undefined;
-      const result = await fillAndSend(site, message.text, message.autoSend, image);
+      const files = toFiles(message.images ?? [], message.imageNames ?? []);
+      const result = await fillAndSend(site, message.text, message.autoSend, files);
       reply({ source: FRAME_SOURCE, type: 'result', id: message.id, ...result });
     } else if (message.type === 'attach') {
       const input = await waitFor(() => findInput(site.inputSelectors), 8000);
-      const file = new File([message.image], message.name, { type: message.image.type });
-      const ok = !!input && attachImage(input, file);
+      const ok = !!input && attachImages(input, toFiles(message.images, message.names));
       reply(
         ok
           ? { source: FRAME_SOURCE, type: 'result', id: message.id, ok: true, sent: false }
@@ -71,7 +68,13 @@ function listenToPanel(site: ChatSite) {
   });
 }
 
-async function fillAndSend(site: ChatSite, text: string, autoSend: boolean, image?: File) {
+function toFiles(blobs: Blob[], names: string[]): File[] {
+  return blobs.map(
+    (blob, i) => new File([blob], names[i] ?? `image-${i + 1}.png`, { type: blob.type }),
+  );
+}
+
+async function fillAndSend(site: ChatSite, text: string, autoSend: boolean, images: File[]) {
   const input = await waitFor(() => findInput(site.inputSelectors), 8000);
   if (!input || !setInputText(input, text)) {
     return { ok: false as const, error: 'no-input' as const };
@@ -79,21 +82,21 @@ async function fillAndSend(site: ChatSite, text: string, autoSend: boolean, imag
 
   // Text first, then the picture: many sites only enable send once there's text,
   // and keep it disabled while the picture uploads.
-  if (image && attachImage(input, image)) await waitForUpload(site.sendSelectors);
+  if (images.length && attachImages(input, images)) await waitForUpload(site.sendSelectors);
   if (!autoSend) return { ok: true as const, sent: false };
 
   const clicked = await clickSend(site.sendSelectors, input);
   return { ok: true as const, sent: clicked };
 }
 
-/** Asks the panel for a picture of the screen. Resolves null if none is available. */
-async function requestScreen(): Promise<File | null> {
+/** Asks the panel for pictures of the screen. Resolves [] if none are available. */
+async function requestScreen(): Promise<File[]> {
   try {
     const response = (await browser.runtime.sendMessage({ type: SCREEN_REQUEST })) as
       ScreenResponse | undefined;
-    return response?.dataUrl ? dataUrlToFile(response.dataUrl, screenshotName()) : null;
+    return (response?.dataUrls ?? []).map((url, i) => dataUrlToFile(url, screenshotName(i + 1)));
   } catch {
-    return null;
+    return [];
   }
 }
 
@@ -110,8 +113,9 @@ function watchForSends(site: ChatSite) {
   const sendWithScreen = async (input: HTMLElement) => {
     busy = true;
     try {
-      const file = await requestScreen();
-      if (file && attachImage(input, file)) await waitForUpload(site.sendSelectors);
+      const files = await requestScreen();
+      // More pictures take longer to upload.
+      if (attachImages(input, files)) await waitForUpload(site.sendSelectors, 800 * files.length);
       // Our own click is not a trusted event, so the listeners below let it through.
       await clickSend(site.sendSelectors, input);
     } finally {
