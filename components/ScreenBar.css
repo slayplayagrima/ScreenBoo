@@ -1,10 +1,27 @@
 .screen-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 6px;
   padding: 6px 8px;
   border-bottom: 1px solid var(--border);
   background: var(--bg);
+  font-size: 12px;
+}
+
+.screen-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.screen-bar__mode {
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-soft);
+  color: var(--text);
   font-size: 12px;
 }
 
@@ -43,7 +60,6 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-left: auto;
   color: var(--text-muted);
   white-space: nowrap;
   cursor: pointer;
