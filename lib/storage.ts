@@ -36,3 +36,13 @@ export const pendingPromptItem = storage.defineItem<PendingPrompt | null>('local
 export const screenAwareItem = storage.defineItem<boolean>('local:screenAware', {
   fallback: false,
 });
+
+export type Layout = 'single' | 'split';
+
+/** One chat at a time, or several side by side. */
+export const layoutItem = storage.defineItem<Layout>('local:layout', { fallback: 'single' });
+
+/** Which sites are shown in split view. */
+export const splitSitesItem = storage.defineItem<string[]>('local:splitSites', {
+  fallback: ['chatgpt', 'claude'],
+});
