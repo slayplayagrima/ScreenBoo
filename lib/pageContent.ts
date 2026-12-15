@@ -53,3 +53,86 @@ export async function readPage(tabId: number): Promise<PageContent> {
     );
   }
 }
+
+/** The text file sent with full-page captures can be much longer than the chat box allows. */
+export const MAX_TEXT_FILE_CHARS = 300_000;
+
+interface FrameText {
+  title: string;
+  url: string;
+  text: string;
+}
+
+/**
+ * Runs inside the page and every frame in it. Reads all readable text, including
+ * parts that scroll inside their own box and content far below, then adds text
+ * that's on the page but hidden (collapsed sections, closed tabs) in its own section.
+ * Must be self-contained: it's serialized by executeScript.
+ */
+function collectAllText(): FrameText {
+  const body = document.body;
+  const tidy = (text: string) =>
+    text
+      .replace(/[ \t]+/g, ' ')
+      .replace(/\n\s*\n\s*\n+/g, '\n\n')
+      .trim();
+  const visible = tidy(body?.innerText ?? '');
+
+  // Hidden text: text nodes inside elements that aren't rendered. Code and styles skipped.
+  const skip = 'script, style, noscript, template, svg, canvas';
+  const hiddenCache = new Map<Element, boolean>();
+  const isHidden = (el: Element) => {
+    let hidden = hiddenCache.get(el);
+    if (hidden === undefined) {
+      hidden = typeof el.checkVisibility === 'function' ? !el.checkVisibility() : false;
+      hiddenCache.set(el, hidden);
+    }
+    return hidden;
+  };
+  const hiddenParts: string[] = [];
+  let hiddenLength = 0;
+  if (body) {
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node && hiddenLength < 50_000; node = walker.nextNode()) {
+      const parent = node.parentElement;
+      const text = node.textContent?.trim();
+      if (!parent || !text || text.length < 3 || parent.closest(skip) || !isHidden(parent))
+        continue;
+      hiddenParts.push(text);
+      hiddenLength += text.length;
+    }
+  }
+  const hidden = tidy(hiddenParts.join('\n'));
+
+  return {
+    title: document.title,
+    url: location.href,
+    text: hidden
+      ? `${visible}\n\n--- Hidden on the page (collapsed or in closed tabs) ---\n${hidden}`
+      : visible,
+  };
+}
+
+/**
+ * All the text of the page in a tab, including text in frames on the page, as one
+ * document. Used next to full-page screenshots, for the parts no screenshot shows.
+ */
+export async function readAllText(tabId: number): Promise<string> {
+  const results = await browser.scripting.executeScript({
+    target: { tabId, allFrames: true },
+    func: collectAllText,
+  });
+  const frames = results
+    .map((r) => r.result as FrameText | undefined)
+    .filter((f): f is FrameText => !!f && f.text.length > 0);
+  const [main, ...inner] = frames;
+  if (!main) return '';
+
+  let doc = `Page: ${main.title}\nURL: ${main.url}\n\n${main.text}`;
+  for (const frame of inner) {
+    doc += `\n\n--- Embedded frame: ${frame.title || frame.url} ---\n${frame.text}`;
+  }
+  return doc.length > MAX_TEXT_FILE_CHARS
+    ? `${doc.slice(0, MAX_TEXT_FILE_CHARS)}\n\n[...text cut short]`
+    : doc;
+}
