@@ -54,8 +54,8 @@ export interface ScreenRequest {
 }
 
 export interface ScreenResponse {
-  /** One image, or several for a full page. Empty if nothing could be captured. */
-  dataUrls: string[];
+  /** One screenshot, or several plus the page text for a full page. Empty if none. */
+  files: { dataUrl: string; name: string }[];
 }
 
 export function isScreenRequest(data: unknown): data is ScreenRequest {

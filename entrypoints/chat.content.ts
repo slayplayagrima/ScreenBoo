@@ -1,5 +1,5 @@
 import {
-  attachImages,
+  attachFiles,
   clickSend,
   findInput,
   getInputText,
@@ -14,7 +14,7 @@ import {
   type FrameMessage,
   type ScreenResponse,
 } from '@/lib/messages';
-import { dataUrlToFile, screenshotName } from '@/lib/screenCapture';
+import { dataUrlToFile } from '@/lib/screenCapture';
 import { CHAT_DOMAINS, findSiteByHost, hostPatterns, type ChatSite } from '@/lib/sites';
 import { screenAwareItem } from '@/lib/storage';
 
@@ -58,7 +58,7 @@ function listenToPanel(site: ChatSite) {
       reply({ source: FRAME_SOURCE, type: 'result', id: message.id, ...result });
     } else if (message.type === 'attach') {
       const input = await waitFor(() => findInput(site.inputSelectors), 8000);
-      const ok = !!input && attachImages(input, toFiles(message.images, message.names));
+      const ok = !!input && attachFiles(input, toFiles(message.images, message.names));
       reply(
         ok
           ? { source: FRAME_SOURCE, type: 'result', id: message.id, ok: true, sent: false }
@@ -82,19 +82,19 @@ async function fillAndSend(site: ChatSite, text: string, autoSend: boolean, imag
 
   // Text first, then the picture: many sites only enable send once there's text,
   // and keep it disabled while the picture uploads.
-  if (images.length && attachImages(input, images)) await waitForUpload(site.sendSelectors);
+  if (images.length && attachFiles(input, images)) await waitForUpload(site.sendSelectors);
   if (!autoSend) return { ok: true as const, sent: false };
 
   const clicked = await clickSend(site.sendSelectors, input);
   return { ok: true as const, sent: clicked };
 }
 
-/** Asks the panel for pictures of the screen. Resolves [] if none are available. */
+/** Asks the panel for pictures of the screen (and page text). Resolves [] if none. */
 async function requestScreen(): Promise<File[]> {
   try {
     const response = (await browser.runtime.sendMessage({ type: SCREEN_REQUEST })) as
       ScreenResponse | undefined;
-    return (response?.dataUrls ?? []).map((url, i) => dataUrlToFile(url, screenshotName(i + 1)));
+    return (response?.files ?? []).map((file) => dataUrlToFile(file.dataUrl, file.name));
   } catch {
     return [];
   }
@@ -115,7 +115,7 @@ function watchForSends(site: ChatSite) {
     try {
       const files = await requestScreen();
       // More pictures take longer to upload.
-      if (attachImages(input, files)) await waitForUpload(site.sendSelectors, 800 * files.length);
+      if (attachFiles(input, files)) await waitForUpload(site.sendSelectors, 800 * files.length);
       // Our own click is not a trusted event, so the listeners below let it through.
       await clickSend(site.sendSelectors, input);
     } finally {

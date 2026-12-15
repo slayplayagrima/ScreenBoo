@@ -27,11 +27,18 @@ export function useScreenRequests({ enabled, capture, onCaptured }: Options) {
       }
       latest.current
         .capture()
-        .then(({ images }) => Promise.all(images.map((image) => blobToDataUrl(image.blob))))
+        .then(({ images }) =>
+          Promise.all(
+            images.map(async (file) => ({
+              dataUrl: await blobToDataUrl(file.blob),
+              name: file.name,
+            })),
+          ),
+        )
         .catch(() => [])
-        .then((dataUrls) => {
-          if (dataUrls.length) latest.current.onCaptured();
-          sendResponse({ dataUrls });
+        .then((files) => {
+          if (files.length) latest.current.onCaptured();
+          sendResponse({ files });
         });
       return true; // we answer asynchronously
     };
