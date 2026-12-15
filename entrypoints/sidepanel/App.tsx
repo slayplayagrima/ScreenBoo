@@ -3,15 +3,19 @@ import ChatFrame from '@/components/ChatFrame';
 import Header from '@/components/Header';
 import PromptEditor from '@/components/PromptEditor';
 import QuickActions from '@/components/QuickActions';
+import ScreenBar from '@/components/ScreenBar';
 import SignInTip from '@/components/SignInTip';
 import SiteTabs from '@/components/SiteTabs';
 import Toast from '@/components/Toast';
 import { DEFAULT_PROMPTS } from '@/lib/prompts';
 import { SITES, getSite } from '@/lib/sites';
-import { autoSendItem, promptsItem } from '@/lib/storage';
+import { autoSendItem, promptsItem, screenAwareItem } from '@/lib/storage';
 import { useFrameRules } from '@/hooks/useFrameRules';
 import { useOpenedSites } from '@/hooks/useOpenedSites';
 import { usePendingPrompt } from '@/hooks/usePendingPrompt';
+import { useScreenRequests } from '@/hooks/useScreenRequests';
+import { useScreenShare } from '@/hooks/useScreenShare';
+import { useScreenToChat } from '@/hooks/useScreenToChat';
 import { useSelectedSite } from '@/hooks/useSelectedSite';
 import { useSendToChat } from '@/hooks/useSendToChat';
 import { useStorageValue } from '@/hooks/useStorageValue';
@@ -25,18 +29,46 @@ export default function App() {
   const [reloadKeys, setReloadKeys] = useState<Record<string, number>>({});
   const [prompts, setPrompts] = useStorageValue(promptsItem, DEFAULT_PROMPTS);
   const [autoSend, setAutoSend] = useStorageValue(autoSendItem, true);
+  const [screenAware, setScreenAware] = useStorageValue(screenAwareItem, false);
   const [editingPrompts, setEditingPrompts] = useState(false);
   const { toast, show: showToast } = useToast();
   const frames = useRef<Record<string, HTMLIFrameElement | null>>({});
   const site = getSite(selectedId);
+  const getFrame = (id: string) => frames.current[id] ?? null;
+  const screen = useScreenShare();
 
-  const { busy, sendText, runPrompt } = useSendToChat({
+  const { busy, sendText, runPrompt } = useSendToChat({ site, autoSend, getFrame, showToast });
+  usePendingPrompt(sendText, rulesReady);
+
+  const { snap, changeScreenAware } = useScreenToChat({
     site,
-    autoSend,
-    getFrame: (id) => frames.current[id] ?? null,
+    sharing: screen.sharing,
+    capture: screen.capture,
+    getFrame,
+    setScreenAware,
     showToast,
   });
-  usePendingPrompt(sendText, rulesReady);
+  useScreenRequests({
+    enabled: screenAware,
+    capture: screen.capture,
+    onCaptured: () => showToast(`📸 Your screen was added to the message.`),
+  });
+
+  const share = async () => {
+    const result = await screen.start();
+    if (result === 'failed') {
+      showToast(
+        "Couldn't start sharing. On a Mac, allow Chrome under System Settings → Privacy & Security → Screen Recording.",
+        'error',
+      );
+    }
+    if (result !== 'started') return;
+    showToast(
+      screenAware
+        ? 'Sharing. Each message you send now includes this screen.'
+        : 'Sharing. Use 📸 Add now, or turn on Screen-aware to include it in every message.',
+    );
+  };
 
   const reload = (id: string) => setReloadKeys((keys) => ({ ...keys, [id]: (keys[id] ?? 0) + 1 }));
 
@@ -51,6 +83,14 @@ export default function App() {
         onRun={runPrompt}
         onAutoSendChange={setAutoSend}
         onEditPrompts={() => setEditingPrompts(true)}
+      />
+      <ScreenBar
+        stream={screen.stream}
+        screenAware={screenAware}
+        onShare={share}
+        onStop={screen.stop}
+        onSnap={snap}
+        onScreenAwareChange={changeScreenAware}
       />
       <SignInTip site={site} />
       <main className="app__content">
