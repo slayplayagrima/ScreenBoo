@@ -31,3 +31,8 @@ export interface PendingPrompt {
 export const pendingPromptItem = storage.defineItem<PendingPrompt | null>('local:pendingPrompt', {
   fallback: null,
 });
+
+/** Attach a picture of your screen to every message you send in the chat. */
+export const screenAwareItem = storage.defineItem<boolean>('local:screenAware', {
+  fallback: false,
+});
