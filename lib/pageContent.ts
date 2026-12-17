@@ -5,9 +5,14 @@ export interface PageContent {
   url: string;
   text: string;
   selection: string;
+  /** True when the page was longer than MAX_PAGE_CHARS and `text` was cut. */
+  truncated: boolean;
 }
 
-/** Long pages are cut to this many characters so the chat box can take them. */
+/**
+ * Up to this many characters of page text are typed into the chat box. Longer
+ * pages are sent as an attached text file instead (see lib/promptInput.ts).
+ */
 export const MAX_PAGE_CHARS = 15_000;
 
 /** Runs inside the page. Must be self-contained: it's serialized by executeScript. */
@@ -18,8 +23,9 @@ function collectPage(maxChars: number): PageContent {
   return {
     title: document.title,
     url: location.href,
-    text: text.length > maxChars ? `${text.slice(0, maxChars)}\n\n[...page cut short]` : text,
+    text: text.length > maxChars ? text.slice(0, maxChars) : text,
     selection: window.getSelection()?.toString().trim() ?? '',
+    truncated: text.length > maxChars,
   };
 }
 
@@ -54,8 +60,11 @@ export async function readPage(tabId: number): Promise<PageContent> {
   }
 }
 
-/** The text file sent with full-page captures can be much longer than the chat box allows. */
-export const MAX_TEXT_FILE_CHARS = 300_000;
+/**
+ * Limit for the page text file (about 100,000 words). Large enough for long docs
+ * and books' chapters, while staying under what Claude accepts in one message.
+ */
+export const MAX_TEXT_FILE_CHARS = 600_000;
 
 interface FrameText {
   title: string;
@@ -93,7 +102,7 @@ function collectAllText(): FrameText {
   let hiddenLength = 0;
   if (body) {
     const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node && hiddenLength < 50_000; node = walker.nextNode()) {
+    for (let node = walker.nextNode(); node && hiddenLength < 100_000; node = walker.nextNode()) {
       const parent = node.parentElement;
       const text = node.textContent?.trim();
       if (!parent || !text || text.length < 3 || parent.closest(skip) || !isHidden(parent))
