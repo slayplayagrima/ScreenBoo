@@ -36,17 +36,23 @@ export const needsSelection = (template: string) => template.includes('{{selecti
 
 export class PromptError extends Error {}
 
-function formatPage(page: PageContent): string {
-  return `Page: ${page.title}\nURL: ${page.url}\n\n---\n${page.text}`;
+/** Page details for a prompt. `attached` means the text goes in a file instead. */
+export type PromptPage = Partial<PageContent> & { attached?: boolean };
+
+function formatPage(page: PromptPage): string {
+  const header = `Page: ${page.title}\nURL: ${page.url}`;
+  return page.attached
+    ? `${header}\n\n(The page is long, so its full text is in the attached text file.)`
+    : `${header}\n\n---\n${page.text}`;
 }
 
 /** Fills the placeholders in a template. Throws PromptError if something is missing. */
-export function renderPrompt(template: string, page: Partial<PageContent>): string {
+export function renderPrompt(template: string, page: PromptPage): string {
   if (needsSelection(template) && !page.selection) {
     throw new PromptError('Select some text on the page first.');
   }
   return template
-    .replaceAll('{{page}}', page.text !== undefined ? formatPage(page as PageContent) : '')
+    .replaceAll('{{page}}', page.text !== undefined ? formatPage(page) : '')
     .replaceAll('{{selection}}', page.selection ?? '')
     .replaceAll('{{title}}', page.title ?? '')
     .replaceAll('{{url}}', page.url ?? '')
