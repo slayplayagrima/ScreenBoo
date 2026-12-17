@@ -14,8 +14,10 @@ const CAPTURE_GAP_MS = 600;
 interface ScrollInfo {
   /** Total scrollable height in CSS pixels. */
   height: number;
-  /** Visible height in CSS pixels. */
+  /** Visible height of the scrolling area in CSS pixels. */
   viewport: number;
+  /** True when the whole page scrolls, false for a box inside the page. */
+  isDocument: boolean;
 }
 
 // ---- These run inside the page (executeScript), so they must be self-contained. ----
@@ -26,19 +28,46 @@ type PageState = {
   hidden: { el: HTMLElement; visibility: string }[];
 };
 
+/**
+ * Finds what actually scrolls. Many web apps (Google Drive, Gmail, dashboards)
+ * scroll a box inside the page, while the page itself moves only a few pixels.
+ * Each candidate is scored by how much of the screen it covers times how far it
+ * can scroll, and must really move when nudged.
+ */
 function pagePrepare(): ScrollInfo | null {
-  const isScrollable = (el: Element) => el.scrollHeight > el.clientHeight + 20;
-  let scroller: Element | null = document.scrollingElement;
+  const screenArea = innerWidth * innerHeight;
+  const root = document.scrollingElement ?? document.documentElement;
 
-  // Some web apps scroll an inner panel instead of the page: use the biggest one.
-  if (!scroller || !isScrollable(scroller)) {
-    const candidates = [...document.querySelectorAll<HTMLElement>('*')].filter((el) => {
-      const overflow = getComputedStyle(el).overflowY;
-      return (overflow === 'auto' || overflow === 'scroll') && isScrollable(el);
-    });
-    candidates.sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight);
-    scroller = candidates[0] ?? null;
+  const visibleArea = (el: Element) => {
+    if (el === root) return screenArea;
+    const r = el.getBoundingClientRect();
+    const w = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0));
+    const h = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+    return w * h;
+  };
+  const range = (el: Element) =>
+    el === root ? el.scrollHeight - innerHeight : el.scrollHeight - el.clientHeight;
+  const moves = (el: Element) => {
+    const before = el.scrollTop;
+    el.scrollTop = before + 1;
+    const moved = el.scrollTop !== before;
+    el.scrollTop = before;
+    return moved || before > 0;
+  };
+
+  const candidates: Element[] = [root];
+  for (const el of document.querySelectorAll<HTMLElement>('body *')) {
+    if (el.scrollHeight <= el.clientHeight + 20) continue;
+    const overflow = getComputedStyle(el).overflowY;
+    if (overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') candidates.push(el);
   }
+
+  const scored = candidates
+    .map((el) => ({ el, area: visibleArea(el), range: range(el) }))
+    // Big enough to matter, with real content to scroll through.
+    .filter((c) => c.range > 20 && c.area >= screenArea * 0.15)
+    .sort((a, b) => b.area * b.range - a.area * a.range);
+  const scroller = scored.find((c) => moves(c.el))?.el;
   if (!scroller) return null;
 
   (window as unknown as { __screenboo?: PageState }).__screenboo = {
@@ -46,8 +75,12 @@ function pagePrepare(): ScrollInfo | null {
     startTop: scroller.scrollTop,
     hidden: [],
   };
-  const viewport = scroller === document.scrollingElement ? innerHeight : scroller.clientHeight;
-  return { height: scroller.scrollHeight, viewport };
+  const isDocument = scroller === root;
+  return {
+    height: scroller.scrollHeight,
+    viewport: isDocument ? innerHeight : scroller.clientHeight,
+    isDocument,
+  };
 }
 
 /** Scrolls to `top` and returns where it really ended up. */
@@ -55,14 +88,18 @@ function pageScrollTo(top: number, hideFixed: boolean): number {
   const state = (window as unknown as { __screenboo?: PageState }).__screenboo;
   if (!state) return 0;
 
-  // After the first shot, hide sticky headers and pop-ups so they don't repeat.
+  // After the first shot, hide small sticky bars and pop-ups so they don't repeat.
+  // Never hide anything that holds the scrolling area: some apps pin their whole layout.
   if (hideFixed && state.hidden.length === 0) {
+    const screenArea = innerWidth * innerHeight;
     for (const el of document.querySelectorAll<HTMLElement>('body *')) {
       const position = getComputedStyle(el).position;
-      if (position === 'fixed' || position === 'sticky') {
-        state.hidden.push({ el, visibility: el.style.visibility });
-        el.style.visibility = 'hidden';
-      }
+      if (position !== 'fixed' && position !== 'sticky') continue;
+      if (el.contains(state.scroller)) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width * rect.height > screenArea * 0.3) continue;
+      state.hidden.push({ el, visibility: el.style.visibility });
+      el.style.visibility = 'hidden';
     }
   }
   state.scroller.scrollTo({ top, behavior: 'instant' as ScrollBehavior });
@@ -135,7 +172,8 @@ export async function captureFullPage(
       await wait(i === 0 ? 150 : CAPTURE_GAP_MS); // let lazy content draw; respect the rate limit
       let shot = await captureTab(windowId);
       // The last screen usually overlaps the one before; keep only the new part.
-      if (previousTop >= 0 && top - previousTop < info.viewport) {
+      // (Only for whole pages: a box inside the page isn't the full screenshot height.)
+      if (info.isDocument && previousTop >= 0 && top - previousTop < info.viewport) {
         shot = await cropBottom(shot, (top - previousTop) / info.viewport);
       }
       images.push(shot);
