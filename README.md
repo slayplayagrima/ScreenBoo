@@ -12,6 +12,7 @@ A browser extension that keeps ChatGPT, Claude and Gemini in a sidebar next to w
 - Reload and open-in-tab buttons
 - **Summarize page** and **Explain selection** in one click
 - Saved prompts you can edit, with `{{page}}`, `{{selection}}`, `{{title}}` and `{{url}}`
+- Long pages are never cut: when a page is too long to type into the chat (over 15,000 characters), the prompt is typed and the full page is attached as a text file
 - Right-click menu on any page: **ScreenBoo → your prompts**
 - Choose whether messages are sent automatically or just typed in
 - **Share screen**: share a screen, window or tab, with a live preview in the panel
@@ -43,6 +44,8 @@ Because the frame uses your browser's normal cookies, you stay signed in. If a s
 3. A content script inside the chat site (`entrypoints/chat.content.ts`) checks the message came from the ScreenBoo panel, types the text into the message box and presses send.
 
 Each site's message box and send button are listed in `lib/sites.ts`. If a site changes its page and sending stops working, update those selectors. If ScreenBoo can't find the box, it copies the text so you can paste it.
+
+Up to 15,000 characters of page text are typed into the message. Longer pages are attached in full as `page-text.txt` instead (`lib/promptInput.ts`); the text file holds up to 600,000 characters, about 100,000 words.
 
 ## How screen-aware mode works
 
