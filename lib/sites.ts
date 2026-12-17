@@ -70,8 +70,19 @@ export const CHAT_DOMAINS: string[] = SITES.flatMap((site) => site.domains);
 /** Sign-in pages the chat sites send you to inside the frame. */
 export const AUTH_DOMAINS: string[] = ['auth.openai.com', 'accounts.google.com'];
 
-/** Chat and sign-in domains together. */
-export const FRAME_DOMAINS: string[] = [...CHAT_DOMAINS, ...AUTH_DOMAINS];
+/**
+ * Separate sites the chats use to show things they made inside the chat: Claude's
+ * artifacts, ChatGPT's canvas and apps, Gemini's canvas. Each only allows being
+ * shown inside its own chat site, so they need the same frame rules.
+ */
+export const USER_CONTENT_DOMAINS: string[] = [
+  'claudeusercontent.com',
+  'oaiusercontent.com',
+  'usercontent.goog',
+];
+
+/** Every domain that may load inside a ScreenBoo chat frame. */
+export const FRAME_DOMAINS: string[] = [...CHAT_DOMAINS, ...AUTH_DOMAINS, ...USER_CONTENT_DOMAINS];
 
 /** Match patterns for a domain and its subdomains, e.g. for host_permissions. */
 export function hostPatterns(domains: string[]): string[] {
