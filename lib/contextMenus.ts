@@ -1,6 +1,6 @@
 import type { Browser } from 'wxt/browser';
-import { readPage, type PageContent } from './pageContent';
-import { needsPage, needsSelection, renderPrompt, type SavedPrompt } from './prompts';
+import { needsSelection, type SavedPrompt } from './prompts';
+import { preparePrompt } from './promptInput';
 import { pendingPromptItem, promptsItem } from './storage';
 
 const ROOT_ID = 'screenboo';
@@ -59,18 +59,13 @@ export async function handleContextMenuClick(
   if (!prompt) return;
 
   try {
-    let page: Partial<PageContent> = {
-      title: tab.title,
-      url: tab.url,
-      selection: info.selectionText ?? '',
-    };
-    if (needsPage(prompt.template)) {
-      // The menu click lets us read this one tab (activeTab), no extra permission needed.
-      const full = await readPage(tab.id);
-      page = { ...full, selection: info.selectionText || full.selection };
-    }
-    const text = renderPrompt(prompt.template, page);
-    await pendingPromptItem.setValue({ text, createdAt: Date.now() });
+    // The menu click lets us read this one tab (activeTab), no extra permission needed.
+    const input = await preparePrompt(
+      prompt,
+      tab as typeof tab & { id: number },
+      info.selectionText,
+    );
+    await pendingPromptItem.setValue({ ...input, createdAt: Date.now() });
   } catch (error) {
     console.error('[screenboo] context menu prompt failed', error);
   }

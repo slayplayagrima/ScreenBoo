@@ -25,6 +25,8 @@ export const autoSendItem = storage.defineItem<boolean>('local:autoSend', {
 /** A prompt waiting to be sent, e.g. from the right-click menu while the panel was closed. */
 export interface PendingPrompt {
   text: string;
+  /** Full page text to attach as a file, for pages too long to type in. */
+  attachmentText?: string;
   createdAt: number;
 }
 
