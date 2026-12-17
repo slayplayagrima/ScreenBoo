@@ -42,8 +42,8 @@ export function useScreenShare() {
   }, []);
 
   /**
-   * Pictures of the screen: the shared screen's current frame, or else the current
-   * tab, either what's visible or the whole page (several images plus its text).
+   * What goes to the chat: the shared screen's current frame or what's visible in
+   * the current tab, the whole page (several images plus its text), or only its text.
    */
   const capture = useCallback(
     async (
@@ -52,12 +52,20 @@ export function useScreenShare() {
     ): Promise<CaptureResult> => {
       const one = (blob: Blob) => ({ images: toAttachments([blob]), cutShort: false });
       try {
-        if (streamRef.current) return one(await grabFrame(streamRef.current));
+        // A shared screen stands in for "what you see"; full page and text always
+        // come from the current tab, since only a tab can be scrolled and read.
+        if (streamRef.current && mode === 'visible') {
+          return one(await grabFrame(streamRef.current));
+        }
         const tab = await getActiveTab();
         if (tab?.id === undefined || tab.windowId === undefined) {
           return { images: [], cutShort: false };
         }
         if (mode === 'visible') return one(await captureTab(tab.windowId));
+        if (mode === 'text') {
+          const text = await readAllText(tab.id);
+          return { images: text ? [textAttachment(text)] : [], cutShort: false };
+        }
         const page = await captureFullPage(tab.id, tab.windowId, onProgress);
         // The text covers what screenshots can't: inner scroll boxes, frames, long pages.
         const text = await readAllText(tab.id).catch(() => '');
