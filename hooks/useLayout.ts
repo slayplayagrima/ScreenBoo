@@ -7,8 +7,11 @@ const MIN_SPLIT = 2;
 
 /** Single or split layout, and which sites are shown side by side. */
 export function useLayout() {
-  const [layout, setLayout] = useStorageValue<Layout>(layoutItem, 'single');
-  const [splitIds, setSplitIds] = useStorageValue<string[]>(splitSitesItem, ['chatgpt', 'claude']);
+  const [layout, setLayout, layoutLoaded] = useStorageValue<Layout>(layoutItem, 'single');
+  const [splitIds, setSplitIds, splitLoaded] = useStorageValue<string[]>(splitSitesItem, [
+    'chatgpt',
+    'claude',
+  ]);
 
   // Keep the order of the tabs, and drop ids of sites that no longer exist.
   const splitSites = SITES.filter((site) => splitIds.includes(site.id));
@@ -26,5 +29,7 @@ export function useLayout() {
 
   const toggleLayout = () => setLayout(layout === 'split' ? 'single' : 'split');
 
-  return { layout, setLayout, toggleLayout, splitSites, toggleSplitSite };
+  const loaded = layoutLoaded && splitLoaded;
+
+  return { layout, setLayout, toggleLayout, splitSites, toggleSplitSite, loaded };
 }
