@@ -73,6 +73,13 @@ export default function ScreenBar({
         >
           📜 Full page
         </button>
+        <button
+          className="screen-bar__button"
+          onClick={() => onSnap('text')}
+          title="Add only the text of this tab's page, as a text file"
+        >
+          📄 Text only
+        </button>
       </div>
       <div className="screen-bar__row">
         <label
@@ -91,12 +98,16 @@ export default function ScreenBar({
           className="screen-bar__mode"
           value={captureMode}
           aria-label="What screen-aware mode sends"
-          disabled={!!stream}
-          title={stream ? 'While sharing, the shared screen is sent' : undefined}
+          title={
+            stream && captureMode === 'visible'
+              ? 'While sharing, the shared screen is sent'
+              : undefined
+          }
           onChange={(event) => onCaptureModeChange(event.target.value as CaptureMode)}
         >
           <option value="visible">visible part</option>
           <option value="fullPage">whole page</option>
+          <option value="text">page text only</option>
         </select>
       </div>
     </div>
