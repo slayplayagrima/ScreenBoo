@@ -25,8 +25,15 @@ import { useToast } from '@/hooks/useToast';
 import './App.css';
 
 export default function App() {
-  const [selectedId, setSelectedId] = useSelectedSite();
-  const { layout, setLayout, toggleLayout, splitSites, toggleSplitSite } = useLayout();
+  const [selectedId, setSelectedId, siteLoaded] = useSelectedSite();
+  const {
+    layout,
+    setLayout,
+    toggleLayout,
+    splitSites,
+    toggleSplitSite,
+    loaded: layoutLoaded,
+  } = useLayout();
   const split = layout === 'split';
   const rulesReady = useFrameRules();
   const [reloadKeys, setReloadKeys] = useState<Record<string, number>>({});
@@ -40,7 +47,9 @@ export default function App() {
   const site = getSite(selectedId);
   // The chats on screen, and where messages from the panel go.
   const visibleSites = split ? splitSites : [site];
-  const opened = useOpenedSites(visibleSites.map((s) => s.id));
+  // Load no chat until your saved choices are read, so we don't load one you didn't pick.
+  const choicesLoaded = siteLoaded && layoutLoaded;
+  const opened = useOpenedSites(choicesLoaded ? visibleSites.map((s) => s.id) : []);
   const getFrame = (id: string) => frames.current[id] ?? null;
   const screen = useScreenShare();
   /** What screen-aware mode sends, with progress shown for full pages. */
@@ -62,6 +71,7 @@ export default function App() {
   const { snap, changeScreenAware } = useScreenToChat({
     site,
     sharing: screen.sharing,
+    captureMode,
     capture: screen.capture,
     getFrame,
     setScreenAware,
@@ -136,6 +146,7 @@ export default function App() {
       <SignInTip site={site} />
       <main className={`app__content${split ? ' app__content--split' : ''}`}>
         {rulesReady &&
+          choicesLoaded &&
           SITES.filter((s) => opened.has(s.id)).map((s) => (
             <ChatFrame
               key={s.id}
