@@ -8,6 +8,8 @@ import type { ToastKind } from './useToast';
 interface Options {
   site: ChatSite;
   sharing: boolean;
+  /** What screen-aware mode sends, for the switch's access check and message. */
+  captureMode: CaptureMode;
   capture: (
     mode: CaptureMode,
     onProgress?: (done: number, total: number) => void,
@@ -30,6 +32,7 @@ async function copyImage(blob: Blob): Promise<boolean> {
 export function useScreenToChat({
   site,
   sharing,
+  captureMode,
   capture,
   getFrame,
   setScreenAware,
@@ -43,17 +46,25 @@ export function useScreenToChat({
     const access = ensureAccess(mode); // still inside the click
     if (!(await access)) {
       showToast(
-        'Share your screen, or allow ScreenBoo to read pages, to take screenshots.',
+        mode === 'text'
+          ? 'Allow ScreenBoo to read pages to copy their text.'
+          : 'Share your screen, or allow ScreenBoo to read pages, to take screenshots.',
         'error',
       );
       return;
     }
     if (mode === 'fullPage') showToast('Capturing the whole page…');
+    if (mode === 'text') showToast('Copying the page text…');
     const { images, cutShort } = await capture(mode, (done, total) =>
       showToast(`Capturing the whole page… ${done}/${total}`),
     );
     if (images.length === 0) {
-      showToast("Couldn't take a screenshot of this page.", 'error');
+      showToast(
+        mode === 'text'
+          ? "Couldn't read any text on this page."
+          : "Couldn't take a screenshot of this page.",
+        'error',
+      );
       return;
     }
 
@@ -62,9 +73,8 @@ export function useScreenToChat({
     if (result.ok) {
       const shots = images.filter((file) => file.blob.type.startsWith('image/')).length;
       const hasText = shots < images.length;
-      const what =
-        shots > 1 ? `${shots} screenshots of the page` : shots === 1 ? 'Screenshot' : 'Page';
-      const text = hasText ? ' and the page text' : '';
+      const what = shots > 1 ? `${shots} screenshots of the page` : shots === 1 ? 'Screenshot' : '';
+      const text = !hasText ? '' : what ? ' and the page text' : 'The page text';
       const cut = cutShort ? ' (long page: screenshots of the first part, text of all of it)' : '';
       showToast(`${what}${text} added to ${site.name}${cut}. Type your question and send.`);
       return;
@@ -81,16 +91,20 @@ export function useScreenToChat({
       setScreenAware(false);
       return;
     }
-    if (!(await ensureAccess('visible'))) {
+    if (!(await ensureAccess(captureMode))) {
       showToast('Screen-aware mode needs a shared screen or permission to read pages.', 'error');
       return;
     }
     setScreenAware(true);
-    showToast(
-      sharing
-        ? 'Screen-aware is on: each message you send includes your shared screen.'
-        : 'Screen-aware is on: each message includes this tab. Share your screen to include other apps.',
-    );
+    const what =
+      captureMode === 'text'
+        ? "this page's text"
+        : captureMode === 'fullPage'
+          ? 'the whole page (screenshots and text)'
+          : sharing
+            ? 'your shared screen'
+            : 'this tab. Share your screen to include other apps';
+    showToast(`Screen-aware is on: each message you send includes ${what}.`);
   };
 
   return { snap, changeScreenAware };
