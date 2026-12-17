@@ -17,9 +17,10 @@ A browser extension that keeps ChatGPT, Claude and Gemini in a sidebar next to w
 - **Share screen**: share a screen, window or tab, with a live preview in the panel
 - **📸 Visible / Add now**: put a picture of what you see in the chat box
 - **📜 Full page**: scroll through the whole page and add all of it: one screen-sized image per part (up to 8), plus a `page-text.txt` file with all of the page's text
+- **📄 Text only**: just the `page-text.txt` file, no screenshots: quick, light, and no scrolling
 - **Split view**: ChatGPT, Claude and Gemini side by side (stacked when the panel is narrow)
 - **Ask all**: one question sent to every chat in split view; prompts and quick actions go to all of them too
-- **Screen-aware mode**: every message you send to ChatGPT, Claude or Gemini includes a picture of your screen at that moment, either the visible part or the whole page
+- **Screen-aware mode**: every message you send to ChatGPT, Claude or Gemini includes a picture of your screen at that moment, the visible part, the whole page, or only the page text
 - Remembers the last site you used
 - `Alt+Shift+S` to open the panel
 - Light and dark mode, following your system
@@ -31,7 +32,7 @@ Chat sites send headers (`X-Frame-Options` and `Content-Security-Policy: frame-a
 1. frames that the ScreenBoo panel opens, and
 2. pages loaded inside those frames by the chat or sign-in sites themselves.
 
-Other websites can't use this to frame the chat sites. The rules live in `lib/frameRules.ts`.
+Claude's artifacts, ChatGPT's canvas and Gemini's canvas load from separate domains (`claudeusercontent.com`, `oaiusercontent.com`, `usercontent.goog`) that are covered by the same rules. Other websites can't use this to frame the chat sites. The rules live in `lib/frameRules.ts`.
 
 Because the frame uses your browser's normal cookies, you stay signed in. If a site asks you to sign in or to prove you're human, do it once in a normal tab and press reload in the panel.
 
@@ -54,7 +55,7 @@ ChatGPT and Claude can't watch a live video of your screen in their web chats, b
 
 ### Full-page capture
 
-Chrome can only screenshot what's visible, so for a whole page ScreenBoo scrolls through it (`lib/fullPage.ts`): it captures one screen at a time, hides sticky headers after the first shot so they don't repeat, trims the overlap from the last shot, and scrolls back to where you were. It sends separate screen-sized images rather than one tall image, because chat sites shrink tall images until the text is unreadable. Chrome allows about two captures a second, so a long page takes a few seconds.
+Chrome can only screenshot what's visible, so for a whole page ScreenBoo scrolls through it (`lib/fullPage.ts`). Many web apps (Google Drive, Gmail, dashboards) scroll a box inside the page rather than the page itself, so ScreenBoo picks whatever covers the most of the screen and has the most to scroll, and checks it really moves. Then it captures one screen at a time, hides small sticky bars after the first shot so they don't repeat (never anything holding the scrolling area), trims the overlap from the last shot, and scrolls back to where you were. It sends separate screen-sized images rather than one tall image, because chat sites shrink tall images until the text is unreadable. Chrome allows about two captures a second, so a long page takes a few seconds.
 
 Screenshots miss some things: boxes that scroll on their own, embedded frames, collapsed sections, and anything past the 8th screen. So a full page also comes with a text file (`readAllText` in `lib/pageContent.ts`) holding all of the page's readable text, including those parts and the text of frames on the page. Hidden text (collapsed sections, closed tabs) is listed in its own section; code and styles are left out.
 
