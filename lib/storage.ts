@@ -47,9 +47,13 @@ export const splitSitesItem = storage.defineItem<string[]>('local:splitSites', {
   fallback: ['chatgpt', 'claude'],
 });
 
-export type CaptureMode = 'visible' | 'fullPage';
+/**
+ * What to take from the screen: what you see, the whole page (screenshots plus
+ * its text), or only the page's text.
+ */
+export type CaptureMode = 'visible' | 'fullPage' | 'text';
 
-/** What screen-aware mode captures from a tab: what you see, or the whole page. */
+/** What screen-aware mode adds to each message. */
 export const captureModeItem = storage.defineItem<CaptureMode>('local:captureMode', {
   fallback: 'visible',
 });
