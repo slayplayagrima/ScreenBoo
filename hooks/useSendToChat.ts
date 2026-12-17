@@ -1,14 +1,9 @@
 import { useState } from 'react';
 import { sendToFrame, type SendResult } from '@/lib/frameBridge';
-import { PageReadError, getActiveTab, readPage, requestPageAccess } from '@/lib/pageContent';
-import {
-  PromptError,
-  needsPage,
-  needsSelection,
-  renderPrompt,
-  type SavedPrompt,
-} from '@/lib/prompts';
-import type { CaptureResult } from '@/lib/screenCapture';
+import { PageReadError, getActiveTab, requestPageAccess } from '@/lib/pageContent';
+import { PromptError, needsPage, needsSelection, type SavedPrompt } from '@/lib/prompts';
+import { preparePrompt } from '@/lib/promptInput';
+import { textAttachment, type CaptureResult } from '@/lib/screenCapture';
 import type { ChatSite } from '@/lib/sites';
 import type { ToastKind } from './useToast';
 
@@ -52,9 +47,13 @@ export function useSendToChat({
 }: Options) {
   const [busy, setBusy] = useState(false);
 
-  const sendText = async (text: string) => {
+  /** `attachmentText` is sent as a page-text file with the message (for long pages). */
+  const sendText = async (text: string, attachmentText?: string) => {
     // One set of pictures of the screen, shared by every chat this message goes to.
     const images = screenAware ? (await capture()).images : [];
+    // Screen-aware may already attach the page text; don't attach it twice.
+    const hasText = images.some((file) => file.blob.type === 'text/plain');
+    if (attachmentText && !hasText) images.push(textAttachment(attachmentText));
 
     const results = await Promise.all(
       targets.map(async (site) => {
@@ -99,8 +98,14 @@ export function useSendToChat({
         return;
       }
       const tab = usesPage ? await getActiveTab() : undefined;
-      const page = tab?.id ? await readPage(tab.id) : {};
-      await sendText(renderPrompt(prompt.template, page));
+      const input = await preparePrompt(
+        prompt,
+        tab?.id !== undefined ? { id: tab.id, title: tab.title, url: tab.url } : undefined,
+      );
+      if (input.attachmentText) {
+        showToast('Long page: sending the full text as an attached file so nothing gets cut.');
+      }
+      await sendText(input.text, input.attachmentText);
     } catch (error) {
       const known = error instanceof PromptError || error instanceof PageReadError;
       showToast(known ? error.message : 'Something went wrong. Try again.', 'error');

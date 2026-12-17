@@ -8,7 +8,10 @@ const MAX_AGE_MS = 2 * 60 * 1000;
  * Picks up prompts from the right-click menu (saved by the background) and hands
  * them to `onPrompt`, then clears them so they're sent only once.
  */
-export function usePendingPrompt(onPrompt: (text: string) => void, enabled: boolean) {
+export function usePendingPrompt(
+  onPrompt: (text: string, attachmentText?: string) => void,
+  enabled: boolean,
+) {
   const handler = useRef(onPrompt);
   handler.current = onPrompt;
 
@@ -18,7 +21,8 @@ export function usePendingPrompt(onPrompt: (text: string) => void, enabled: bool
     const take = (pending: PendingPrompt | null) => {
       if (!pending) return;
       pendingPromptItem.setValue(null);
-      if (Date.now() - pending.createdAt < MAX_AGE_MS) handler.current(pending.text);
+      if (Date.now() - pending.createdAt < MAX_AGE_MS)
+        handler.current(pending.text, pending.attachmentText);
     };
 
     pendingPromptItem.getValue().then(take);
